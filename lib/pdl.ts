@@ -1,4 +1,5 @@
 import type { Contact } from "@/types";
+import { titleCase } from "@/lib/format";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
@@ -43,8 +44,10 @@ export async function findLeadership(companyName: string): Promise<Contact[]> {
   const people: Record<string, any>[] = data.data ?? [];
 
   return people.map((p): Contact => ({
-    name: p.full_name ?? [p.first_name, p.last_name].filter(Boolean).join(" "),
-    title: p.job_title ?? "",
+    name: titleCase(
+      p.full_name ?? [p.first_name, p.last_name].filter(Boolean).join(" ")
+    ),
+    title: titleCase(p.job_title ?? ""),
     email: p.work_email ?? p.emails?.[0]?.address,
     phone: p.mobile_phone ?? p.phone_numbers?.[0],
   }));
