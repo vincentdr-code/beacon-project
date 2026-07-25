@@ -24,7 +24,7 @@ Return this exact JSON shape:
 
 Rules:
 - keywords: 2-4 job-relevant search terms from the ICP (e.g. "MEP", "preconstruction", "mechanical engineer", "mission critical", "multifamily")
-- location: a city/state string or state name suitable for Adzuna's "where" parameter
+- location: a real, geocodable US place — a "City, ST" or a state name. Convert colloquial regions to the nearest major city or state (e.g. "Northern Virginia" -> "Arlington, VA"; "Bay Area" -> "San Francisco, CA"; "DMV" -> "Washington, DC"). Never output region nicknames.
 - employeeMin/employeeMax: integer headcount bounds from the ICP (use 0 and 10000 if not specified)
 - Focus on commercial, government, mission-critical, education, and multifamily construction sectors`,
       },

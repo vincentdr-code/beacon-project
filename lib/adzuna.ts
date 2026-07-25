@@ -10,7 +10,8 @@ export async function searchJobs(filters: ICPFilters): Promise<JobPosting[]> {
   const url = new URL(ADZUNA_BASE);
   url.searchParams.set("app_id", appId);
   url.searchParams.set("app_key", appKey);
-  url.searchParams.set("what", filters.keywords.join(" "));
+  // what_or matches ANY keyword; "what" ANDs them and often returns zero
+  url.searchParams.set("what_or", filters.keywords.join(" "));
   url.searchParams.set("where", filters.location);
   url.searchParams.set("results_per_page", "20");
 
