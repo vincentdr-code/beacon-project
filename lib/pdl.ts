@@ -2,11 +2,12 @@ import type { Contact } from "@/types";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
+// PDL stores text fields lowercase-normalized; titles must be lowercase to match
 const LEADERSHIP_TITLES = [
-  "VP Business Development",
-  "VP Engineering",
-  "Director of MEP",
-  "Director of Preconstruction",
+  "vp business development",
+  "vp engineering",
+  "director of mep",
+  "director of preconstruction",
 ];
 
 export async function findLeadership(companyName: string): Promise<Contact[]> {
@@ -14,8 +15,13 @@ export async function findLeadership(companyName: string): Promise<Contact[]> {
   if (!apiKey) throw new Error("PDL_API_KEY not set");
 
   const titleList = LEADERSHIP_TITLES.map((t) => `'${t}'`).join(", ");
-  const safeName = companyName.replace(/'/g, "''");
-  const sql = `SELECT * FROM person WHERE job_company_name='${safeName}' AND job_title IN (${titleList}) LIMIT 2`;
+  // LIKE with wildcards: PDL company names rarely match job-board names exactly
+  // (e.g. Adzuna "Turner Construction" vs PDL "turner construction company")
+  const safeName = companyName
+    .toLowerCase()
+    .replace(/'/g, "''")
+    .replace(/[%_]/g, "");
+  const sql = `SELECT * FROM person WHERE job_company_name LIKE '%${safeName}%' AND job_title IN (${titleList})`;
 
   const res = await fetch(PDL_BASE_URL, {
     method: "POST",
