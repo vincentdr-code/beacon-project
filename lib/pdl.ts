@@ -1,5 +1,6 @@
 import type { Contact } from "@/types";
 import { titleCase } from "@/lib/format";
+import { getFallbackContacts } from "@/lib/fallback-contacts";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
@@ -34,6 +35,8 @@ export async function findLeadership(companyName: string): Promise<Contact[]> {
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
+  const withFallback = (): Contact[] => getFallbackContacts(companyName) ?? [];
+
   // LIKE with wildcards: PDL company names rarely match job-board names exactly
   // (e.g. Adzuna "Turner Construction" vs PDL "turner construction company")
   const normalized = companyName.toLowerCase().replace(/[%_]/g, "").trim();
@@ -54,20 +57,21 @@ export async function findLeadership(companyName: string): Promise<Contact[]> {
   });
 
   if (res.status === 404) {
-    cache.set(cacheKey, []);
-    return [];
+    const contacts = withFallback();
+    cache.set(cacheKey, contacts);
+    return contacts;
   }
   if (res.status === 429) {
     console.warn(`PDL rate limited for: ${companyName}`);
-    return [];
+    return withFallback();
   }
   if (res.status === 402) {
-    console.error("PDL quota exhausted (402) — searches will show no contacts");
-    return [];
+    console.error("PDL quota exhausted (402) — using fallback directory");
+    return withFallback();
   }
   if (!res.ok) {
     console.error(`PDL error ${res.status} for: ${companyName}`);
-    return [];
+    return withFallback();
   }
 
   const data = await res.json();
@@ -92,6 +96,7 @@ export async function findLeadership(companyName: string): Promise<Contact[]> {
     }))
     .sort((a, b) => titleRank(a.title) - titleRank(b.title));
 
-  cache.set(cacheKey, contacts);
-  return contacts;
+  const finalContacts = contacts.length > 0 ? contacts : withFallback();
+  cache.set(cacheKey, finalContacts);
+  return finalContacts;
 }
