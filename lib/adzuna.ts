@@ -77,5 +77,6 @@ export async function searchJobs(filters: ICPFilters): Promise<JobPosting[]> {
     });
   }
 
-  return postings.slice(0, 10); // Cap at 10 companies for demo pacing
+  // Cap at 8 companies: PDL trial allows 10 lookups/min, so 8 leaves headroom
+  return postings.slice(0, 8);
 }
