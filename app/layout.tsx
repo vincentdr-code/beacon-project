@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 
@@ -16,7 +16,16 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   title: "Beacon — Prospect Finder",
-  description: "Find MEP firms hiring now + decision-maker contacts",
+  description: "Describe your ideal client. Find who's hiring — and who to call.",
+  appleWebApp: {
+    capable: true,
+    title: "Beacon",
+    statusBarStyle: "black-translucent",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1C1C1A",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

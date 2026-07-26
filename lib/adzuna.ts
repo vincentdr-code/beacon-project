@@ -6,15 +6,25 @@ const ADZUNA_BASE = "https://api.adzuna.com/v1/api/jobs/us/search/1";
 // Staffing/recruiting firms post jobs on behalf of clients — they are noise for
 // prospecting, since the real hiring company is hidden behind the agency.
 const RECRUITER_BLOCKLIST = [
+  // General staffing
   "actalent", "jobot", "michael page", "aerotek", "insight global", "robert half",
   "randstad", "adecco", "kforce", "teksystems", "cybercoders", "gpac", "hays",
   "manpower", "kelly services", "apex systems", "motion recruitment", "beacon hill",
   "addison group", "lasalle network", "express employment", "system one", "lhh",
   "spencer ogden", "judge group", "brooksource", "collabera", "diversant",
+  // Defense / Aerospace / Sciences staffing
+  "bradley-morris", "recruitmilitary", "orion talent", "clearancejobs",
+  "leapfrog staffing", "atlas mps",
+  // Manufacturing staffing
+  "staffmark", "spherion", "volt information", "talentburst",
+  "workforce solutions", "elwood staffing",
+  // Sciences / IT staffing
+  "modis", "experis", "softworld", "infosys bpm",
+  "ciber", "igate", "genesis10",
 ];
 
 const RECRUITER_PATTERNS =
-  /staffing|recruit|talent|personnel|headhunt|employment|search group|search partners|jobs via/i;
+  /staffing|recruit|talent|personnel|headhunt|employment|search group|search partners|jobs via|clearance jobs|military transition|veteran hiring/i;
 
 function isRecruiter(company: string): boolean {
   const lower = company.toLowerCase();
@@ -22,6 +32,24 @@ function isRecruiter(company: string): boolean {
     RECRUITER_BLOCKLIST.some((r) => lower.includes(r)) ||
     RECRUITER_PATTERNS.test(company)
   );
+}
+
+// General contractors / construction managers — filtered out when the user
+// explicitly asks for subcontractors, since GCs will show up on any MEP or
+// preconstruction keyword search but aren't the target.
+const GC_BLOCKLIST = [
+  "hitt contracting", "hitt", "gilbane", "turner construction", "skanska",
+  "clark construction", "dpr construction", "whiting-turner", "mccarthy",
+  "suffolk construction", "hensel phelps", "mortenson", "balfour beatty",
+  "brasfield & gorrie", "walsh group", "barton malow", "webcor builders",
+  "gray construction", "kitchell", "pepper construction", "arrreno",
+  "james g. davis", "davis construction", "manhattan construction",
+  "harkins builders", "grunley construction", "rand construction",
+];
+
+function isGeneralContractor(company: string): boolean {
+  const lower = company.toLowerCase();
+  return GC_BLOCKLIST.some((r) => lower.includes(r));
 }
 
 export async function searchJobs(filters: ICPFilters): Promise<JobPosting[]> {
@@ -61,6 +89,7 @@ export async function searchJobs(filters: ICPFilters): Promise<JobPosting[]> {
         | string
         | undefined;
     if (!rawCompany || isRecruiter(rawCompany)) continue;
+    if (filters.companyType === "subcontractor" && isGeneralContractor(rawCompany)) continue;
     const company = formatCompanyName(rawCompany);
     if (seen.has(company)) continue;
     seen.add(company);

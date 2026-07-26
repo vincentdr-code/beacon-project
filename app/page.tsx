@@ -56,7 +56,7 @@ export default function Home() {
         <textarea
           value={prompt}
           onChange={(e) => setPrompt(e.target.value)}
-          placeholder='e.g. "MEP subcontractors in Northern Virginia doing government, mission-critical, or multifamily preconstruction work, 50-300 employees"'
+          placeholder='e.g. "MEP subcontractors in Northern Virginia, 50-300 employees" or "aerospace & defense firms in Huntsville" or "civil engineering companies in Atlanta"'
           className="w-full bg-transparent px-5 pt-5 pb-2 text-[15px] leading-relaxed placeholder-neutral-400 resize-none focus:outline-none"
           rows={3}
         />

@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
     // PDL errors per-company are caught individually — one bad lookup won't kill the response
     const results = await Promise.all(
       jobPostings.map(async (posting) => {
-        const contacts = await findLeadership(posting.company).catch(() => []);
+        const contacts = await findLeadership(posting.company, filters.titleKeywords).catch(() => []);
         return {
           company: posting.company,
           jobPosting: posting,

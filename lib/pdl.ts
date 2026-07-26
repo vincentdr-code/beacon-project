@@ -4,22 +4,14 @@ import { getFallbackContacts } from "@/lib/fallback-contacts";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
-// Hardcoded target personas: title keywords constrained to VP/Director seniority
-// via PDL's normalized job_title_levels. Exact title matching missed variants
-// like "vp of engineering" / "preconstruction director" and returned near-zero.
-const TITLE_KEYWORDS = [
+// Default title keywords for industries where Claude didn't extract any.
+// Kept generic so it still finds decision-makers in unfamiliar verticals.
+const DEFAULT_TITLE_KEYWORDS = [
   "business development",
-  "preconstruction",
-  "mep",
-  "engineering",
+  "sales",
+  "director",
+  "vp operations",
 ];
-
-// Display priority: BD first (the AM's real target), generic engineering last
-function titleRank(title: string): number {
-  const lower = title.toLowerCase();
-  const i = TITLE_KEYWORDS.findIndex((k) => lower.includes(k));
-  return i === -1 ? TITLE_KEYWORDS.length : i;
-}
 
 const CONTACTS_PER_COMPANY = 3;
 
@@ -27,23 +19,47 @@ const CONTACTS_PER_COMPANY = 3;
 // server instance so repeated demo searches don't re-burn credits.
 const cache = new Map<string, Contact[]>();
 
-export async function findLeadership(companyName: string): Promise<Contact[]> {
-  const apiKey = process.env.PDL_API_KEY;
-  if (!apiKey) throw new Error("PDL_API_KEY not set");
-
+export async function findLeadership(
+  companyName: string,
+  titleKeywords?: string[]
+): Promise<Contact[]> {
   const cacheKey = companyName.toLowerCase().trim();
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
   const withFallback = (): Contact[] => getFallbackContacts(companyName) ?? [];
 
+  // Free-tier path: no PDL key means the app runs on static fallback only.
+  const apiKey = process.env.PDL_API_KEY;
+  if (!apiKey) {
+    const contacts = withFallback();
+    cache.set(cacheKey, contacts);
+    return contacts;
+  }
+
+  // Filter keywords <4 chars to prevent accidental over-broad SQL matches.
+  const rawKeywords = (titleKeywords && titleKeywords.length > 0)
+    ? titleKeywords
+    : DEFAULT_TITLE_KEYWORDS;
+  const activeKeywords = rawKeywords.filter((k) => k.length >= 4);
+  const effectiveKeywords = activeKeywords.length > 0
+    ? activeKeywords
+    : DEFAULT_TITLE_KEYWORDS;
+
+  // Display priority: keywords earlier in the list rank higher.
+  const titleRank = (title: string): number => {
+    const lower = title.toLowerCase();
+    const i = effectiveKeywords.findIndex((k) => lower.includes(k));
+    return i === -1 ? effectiveKeywords.length : i;
+  };
+
   // LIKE with wildcards: PDL company names rarely match job-board names exactly
   // (e.g. Adzuna "Turner Construction" vs PDL "turner construction company")
   const normalized = companyName.toLowerCase().replace(/[%_]/g, "").trim();
   const safeName = normalized.replace(/'/g, "''");
-  const titleClause = TITLE_KEYWORDS.map((k) => `job_title LIKE '%${k}%'`).join(
-    " OR "
-  );
+  const titleClause = effectiveKeywords
+    .map((k) => `job_title LIKE '%${k.replace(/'/g, "''")}%'`)
+    .join(" OR ");
   const sql = `SELECT * FROM person WHERE job_company_name LIKE '%${safeName}%' AND (${titleClause}) AND job_title_levels IN ('vp', 'director')`;
 
   const res = await fetch(PDL_BASE_URL, {

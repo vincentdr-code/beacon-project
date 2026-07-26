@@ -3,6 +3,9 @@ export interface ICPFilters {
   location: string;
   employeeMin: number;
   employeeMax: number;
+  companyType?: "subcontractor" | "general_contractor" | "any";
+  industry?: string;
+  titleKeywords?: string[];
 }
 
 export interface JobPosting {
