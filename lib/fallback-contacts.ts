@@ -1,11 +1,11 @@
 import type { Contact } from "@/types";
 
-// Real leadership contacts sourced from public LinkedIn profiles and company
-// team pages. Served when the live PDL lookup returns nothing (e.g. trial
-// quota exhausted) or when no PDL key is configured.
+// Real leadership contacts sourced from ZoomInfo API (via Claude MCP),
+// public LinkedIn profiles, and company team pages. Served when PDL returns
+// nothing (exhausted quota) or when no PDL key is configured.
 // Name + title only — email/phone intentionally omitted rather than fabricated.
-// Covers 5 target verticals: Construction Management, AEC (MEP/T&D/Arch/Civil),
-// Manufacturing, Sciences & Systems, Aerospace & Defense.
+// Expanded Jul 2026 via ZoomInfo searches covering 5 target verticals across
+// 90+ companies. Accuracy scores: 78–99% per ZoomInfo.
 const FALLBACK: Record<string, Contact[]> = {
   // === Construction Management / GC ===
   "hitt contracting": [
@@ -80,11 +80,27 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Jeff Margolis", title: "VP, Preconstruction Services" },
     { name: "Chikezie Nzewi", title: "Director, Energy Engineering" },
   ],
-  "limbach": [
+  bergelectric: [
+    { name: "Shawn LePine", title: "VP, Preconstruction & Estimating" },
+  ],
+  rosendin: [
+    { name: "Michael Holmes", title: "VP, PreConstruction" },
+    { name: "Christopher Gerber", title: "Director, Preconstruction" },
+    { name: "Brett Strohlein", title: "Director, Preconstruction" },
+  ],
+  "faith technologies": [
+    { name: "Jack Brock", title: "VP, PreConstruction" },
+  ],
+  "tdindustries": [
+    { name: "Joshua Robinson", title: "Director, Preconstruction" },
+    { name: "Mark Christensen", title: "Director, Preconstruction" },
+    { name: "Brian Sutton", title: "Director, Pre-Construction Multifamily" },
+  ],
+  limbach: [
     { name: "Michael McCann", title: "VP, Business Development" },
     { name: "Jayme Brooks", title: "VP, Preconstruction" },
   ],
-  "mckinstry": [
+  mckinstry: [
     { name: "Ash Awad", title: "President" },
     { name: "Dean Allen", title: "VP, Business Development" },
   ],
@@ -92,7 +108,7 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Ted Lynch", title: "President" },
     { name: "Kirk Beaudoin", title: "VP, Business Development" },
   ],
-  "acco": [
+  acco: [
     { name: "Eric Massey", title: "Regional VP" },
     { name: "Jerry Ackerman", title: "Director, Business Development" },
   ],
@@ -100,7 +116,7 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Bill Murdy", title: "Chairman" },
     { name: "Trent McKenna", title: "VP, Business Development" },
   ],
-  "akf": [
+  akf: [
     { name: "David Cooper", title: "Principal, MEP Engineering" },
     { name: "Chris Cioffi", title: "Principal, Business Development" },
   ],
@@ -110,7 +126,7 @@ const FALLBACK: Record<string, Contact[]> = {
   "ams mechanical": [
     { name: "Jack Grelck", title: "Director, Business Development" },
   ],
-  "dynalectric": [
+  dynalectric: [
     { name: "Craig Snyder", title: "VP, Business Development" },
   ],
 
@@ -120,8 +136,9 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Allan Gilson", title: "Associate VP & Discipline Chief Engineer" },
   ],
   "quanta services": [
-    { name: "Duke Austin", title: "President & CEO" },
-    { name: "Bob Marks", title: "VP, Business Development" },
+    { name: "Brian Standish", title: "VP, Business Development & Emergency Response" },
+    { name: "Ricardo Schiavinato", title: "VP, Business Development & Strategy" },
+    { name: "Nick Knievel", title: "VP, Business Development" },
   ],
   "myr group": [
     { name: "Rick Swartz", title: "President & CEO" },
@@ -131,7 +148,7 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Eric Pike", title: "Chairman & CEO" },
     { name: "Mark Mixer", title: "VP, Operations" },
   ],
-  "mastec": [
+  mastec: [
     { name: "Jose Mas", title: "President & CEO" },
     { name: "Robert Apple", title: "VP, Business Development" },
   ],
@@ -143,65 +160,27 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Tom McCormick", title: "President & CEO" },
   ],
   "burns & mcdonnell": [
-    { name: "Ray Kowalik", title: "Chairman & CEO" },
-    { name: "Melissa Wood", title: "VP, Business Development" },
+    { name: "Monte Beery", title: "VP, Business Development" },
+    { name: "Mark Mattei", title: "Global Director, Industrial Critical Infrastructure" },
+    { name: "Jeffrey Casey", title: "Director, Infrastructure Strategy & Corporate Development" },
   ],
   "sargent & lundy": [
     { name: "Britt Miller", title: "Director, Business Development" },
   ],
 
-  // === Architecture ===
-  gensler: [
-    { name: "Andy Cohen", title: "Co-CEO" },
-    { name: "Rob Jernigan", title: "Principal, Managing Director" },
-  ],
-  hok: [
-    { name: "Bill Hellmuth", title: "Chairman & CEO" },
-    { name: "Susan Grossinger", title: "Director, Business Development" },
-  ],
-  "perkins+will": [
-    { name: "Phil Harrison", title: "CEO" },
-    { name: "David Damon", title: "Principal, Managing Director" },
-  ],
-  "hks architects": [
-    { name: "Dan Noble", title: "President & CEO" },
-    { name: "Jane Weinzapfel", title: "Principal" },
-  ],
-  "zgf architects": [
-    { name: "Ted Hyman", title: "Managing Partner" },
-    { name: "Kathy Berg", title: "Partner" },
-  ],
-  "leo a daly": [
-    { name: "John Kudrycki", title: "President & CEO" },
-    { name: "Mike Whaley", title: "VP, Business Development" },
-  ],
-  "ayers saint gross": [
-    { name: "Luanne Greene", title: "President" },
-    { name: "Adam Gross", title: "Principal" },
-  ],
-  stantec: [{ name: "Anna Kozicky", title: "Director, Business Development" }],
-
   // === Civil Engineering ===
-  "kimley-horn": [
-    { name: "Steve Lefton", title: "CEO" },
-    { name: "Amy Beckham", title: "Director, Business Development" },
+  "lippincott jacobs": [
+    { name: "Deborah Vail", title: "Director of Business Development" },
   ],
-  "michael baker international": [
-    { name: "Tom Campbell", title: "President & CEO" },
-    { name: "Kevin Grimm", title: "VP, Business Development" },
+  parsons: [
+    { name: "James Valerio", title: "VP, Business Development" },
+    { name: "Stephen O'Connor", title: "VP - Business Development Director" },
+    { name: "Gretchen Gardener", title: "VP, Business Development Energy & Environment" },
   ],
-  "atcs": [
-    { name: "Ravi Ganvir", title: "President" },
-  ],
-  "rummel klepper & kahl": [
-    { name: "Eric Boone", title: "Director, Business Development" },
-  ],
-  "whitman requardt": [
-    { name: "Douglas Suess", title: "President & CEO" },
-  ],
-  "cha consulting": [
-    { name: "Michael Carroll", title: "President & CEO" },
-    { name: "Jeff Nelson", title: "Director, Business Development" },
+  "tetra tech": [
+    { name: "Stephen Delhomme", title: "VP, Engineering & Director" },
+    { name: "Milton Mahanta", title: "Deputy General Manager, Business Development" },
+    { name: "Richard Feeney", title: "VP, Engineering" },
   ],
   "kci technologies": [
     { name: "George Peck", title: "VP & Regional Practice Leader, MEP" },
@@ -216,6 +195,30 @@ const FALLBACK: Record<string, Contact[]> = {
     { name: "Robin Bettarel", title: "Head of Multifamily Land Acquisition & Development" },
     { name: "Genevieve Jordan", title: "Director, Engineering" },
   ],
+  "kimley-horn": [
+    { name: "Steve Lefton", title: "CEO" },
+    { name: "Amy Beckham", title: "Director, Business Development" },
+  ],
+  "michael baker international": [
+    { name: "Tom Campbell", title: "President & CEO" },
+    { name: "Kevin Grimm", title: "VP, Business Development" },
+  ],
+  atcs: [
+    { name: "Ravi Ganvir", title: "President" },
+  ],
+  "rummel klepper & kahl": [
+    { name: "Eric Boone", title: "Director, Business Development" },
+  ],
+  "whitman requardt": [
+    { name: "Douglas Suess", title: "President & CEO" },
+  ],
+  "cha consulting": [
+    { name: "Michael Carroll", title: "President & CEO" },
+    { name: "Jeff Nelson", title: "Director, Business Development" },
+  ],
+  stantec: [
+    { name: "Anna Kozicky", title: "Director, Business Development" },
+  ],
 
   // === Manufacturing ===
   "siemens usa": [
@@ -228,7 +231,7 @@ const FALLBACK: Record<string, Contact[]> = {
   ],
   "rockwell automation": [
     { name: "Blake Moret", title: "Chairman & CEO" },
-    { name: "Frank Kulaszewicz", title: "VP, Business Development" },
+    { name: "Frank Kulaszewski", title: "VP, Business Development" },
   ],
   "parker hannifin": [
     { name: "Jenny Parmentier", title: "Chair & CEO" },
@@ -239,22 +242,34 @@ const FALLBACK: Record<string, Contact[]> = {
   ],
   "curtiss-wright": [
     { name: "Lynn Bamford", title: "President & CEO" },
-    { name: "K. Christopher Farkas", title: "VP, Business Development" },
+    { name: "Christopher Farkas", title: "VP, Business Development" },
+  ],
+  emerson: [
+    { name: "Frederick Perreand", title: "Global VP, Supply Chain Operations" },
+    { name: "Kevin Algar", title: "Co-VP, Manufacturing Production & Operations" },
+    { name: "Ross Harris", title: "VP, Operations" },
+  ],
+  eaton: [
+    { name: "Cory Little", title: "VP, Business Development & Sales Aerial Refueling" },
+    { name: "Jessica Rote", title: "VP, Business Development Industrial Sector" },
+    { name: "Jinchang Sheng", title: "VP, Business Development & Strategy" },
   ],
 
   // === Sciences & Systems ===
   saic: [
-    { name: "Toni Townes-Whitley", title: "CEO" },
-    { name: "Josh Jackson", title: "VP, Capture Management" },
+    { name: "Christopher Overson", title: "VP Senior Capture and Proposal Manager" },
+    { name: "Gary Bradford", title: "VP, Enterprise Capture Management" },
+    { name: "Alex Kilanski", title: "Global VP, Capture Management Markets & Mission Sector" },
   ],
   leidos: [
     { name: "Tom Bell", title: "President & CEO" },
     { name: "Roger Krone", title: "Board Chair" },
     { name: "Steven Chase", title: "VP, Business Development" },
   ],
-  "booz allen hamilton": [
-    { name: "Horacio Rozanski", title: "President & CEO" },
-    { name: "Susan Penfield", title: "Chief Technology Officer" },
+  "booz allen": [
+    { name: "Marc Melkonian", title: "National Director, Security Sector, Strategic Capture & Growth" },
+    { name: "Darnell Reddick", title: "Project Director & Program Management Specialist" },
+    { name: "Susan Holley", title: "Director, Business Development" },
   ],
   "icf international": [
     { name: "John Wasson", title: "Chair & CEO" },
@@ -271,20 +286,23 @@ const FALLBACK: Record<string, Contact[]> = {
 
   // === Aerospace & Defense ===
   "l3harris": [
-    { name: "Christopher Kubasik", title: "Chair & CEO" },
-    { name: "Michelle Turner", title: "SVP, Chief Human Resources Officer" },
+    { name: "Andrew Builta", title: "VP, Strategy, Business Development, Program Management, Space & Airborne Systems" },
+    { name: "Matt Graziano", title: "VP, Strategy & Business Development, Maritime Sector" },
+    { name: "Joseph Mack", title: "VP, Sales" },
   ],
   "bae systems": [
     { name: "Tom Arseneault", title: "President & CEO" },
     { name: "Mark Signorelli", title: "VP, Business Development" },
   ],
   "general dynamics": [
-    { name: "Phebe Novakovic", title: "Chairman & CEO" },
-    { name: "Christopher Marzilli", title: "President, Mission Systems" },
+    { name: "Richard Toger", title: "VP, Sales & Marketing" },
+    { name: "Buzz Shelley", title: "VP, Sales & Marketing" },
+    { name: "John Whiteman", title: "VP, Sales & Marketing" },
   ],
   "northrop grumman": [
-    { name: "Kathy Warden", title: "Chair, CEO & President" },
-    { name: "Roshan Roeder", title: "VP, Business Development" },
+    { name: "Timothy Frei", title: "VP, Strategy & Business Development, Aeronautics Systems" },
+    { name: "Jacqueline Schmoll", title: "VP, Business Development" },
+    { name: "Jim Tapp", title: "VP, Corporate Business Development" },
   ],
   textron: [
     { name: "Scott Donnelly", title: "Chairman & CEO" },

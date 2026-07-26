@@ -1,6 +1,8 @@
 import type { Contact } from "@/types";
 import { titleCase } from "@/lib/format";
 import { getFallbackContacts } from "@/lib/fallback-contacts";
+import { findContactsHunter } from "@/lib/hunter";
+import { findContactsApollo } from "@/lib/apollo";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
@@ -19,6 +21,27 @@ const CONTACTS_PER_COMPANY = 3;
 // server instance so repeated demo searches don't re-burn credits.
 const cache = new Map<string, Contact[]>();
 
+// Fallback chain: static → Hunter.io → Apollo.io
+// Caches empty arrays too to prevent hammering external APIs.
+async function withFallbackChain(
+  companyName: string,
+  _titleKeywords?: string[]
+): Promise<Contact[]> {
+  // Level 1: Static fallback (ZoomInfo-sourced)
+  const staticContacts = getFallbackContacts(companyName);
+  if (staticContacts && staticContacts.length > 0) return staticContacts;
+
+  // Level 2: Hunter.io domain search
+  const hunterContacts = await findContactsHunter(companyName).catch(() => []);
+  if (hunterContacts.length > 0) return hunterContacts;
+
+  // Level 3: Apollo.io people search
+  const apolloContacts = await findContactsApollo(companyName).catch(
+    () => []
+  );
+  return apolloContacts;
+}
+
 export async function findLeadership(
   companyName: string,
   titleKeywords?: string[]
@@ -29,10 +52,10 @@ export async function findLeadership(
 
   const withFallback = (): Contact[] => getFallbackContacts(companyName) ?? [];
 
-  // Free-tier path: no PDL key means the app runs on static fallback only.
+  // Free-tier path: no PDL key means use the fallback chain.
   const apiKey = process.env.PDL_API_KEY;
   if (!apiKey) {
-    const contacts = withFallback();
+    const contacts = await withFallbackChain(companyName, titleKeywords);
     cache.set(cacheKey, contacts);
     return contacts;
   }
@@ -73,21 +96,27 @@ export async function findLeadership(
   });
 
   if (res.status === 404) {
-    const contacts = withFallback();
+    const contacts = await withFallbackChain(companyName, titleKeywords);
     cache.set(cacheKey, contacts);
     return contacts;
   }
   if (res.status === 429) {
     console.warn(`PDL rate limited for: ${companyName}`);
-    return withFallback();
+    const contacts = await withFallbackChain(companyName, titleKeywords);
+    cache.set(cacheKey, contacts);
+    return contacts;
   }
   if (res.status === 402) {
-    console.error("PDL quota exhausted (402) — using fallback directory");
-    return withFallback();
+    console.error("PDL quota exhausted (402) — using fallback chain");
+    const contacts = await withFallbackChain(companyName, titleKeywords);
+    cache.set(cacheKey, contacts);
+    return contacts;
   }
   if (!res.ok) {
     console.error(`PDL error ${res.status} for: ${companyName}`);
-    return withFallback();
+    const contacts = await withFallbackChain(companyName, titleKeywords);
+    cache.set(cacheKey, contacts);
+    return contacts;
   }
 
   const data = await res.json();
@@ -112,7 +141,13 @@ export async function findLeadership(
     }))
     .sort((a, b) => titleRank(a.title) - titleRank(b.title));
 
-  const finalContacts = contacts.length > 0 ? contacts : withFallback();
-  cache.set(cacheKey, finalContacts);
-  return finalContacts;
+  if (contacts.length > 0) {
+    cache.set(cacheKey, contacts);
+    return contacts;
+  }
+
+  // PDL returned no results after filtering; try fallback chain
+  const fallbackContacts = await withFallbackChain(companyName, titleKeywords);
+  cache.set(cacheKey, fallbackContacts);
+  return fallbackContacts;
 }
