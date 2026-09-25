@@ -1,6 +1,6 @@
 # Beacon NPS: Embeddable NPS Platform (Python) — Design Spec v2
 
-Status: **DRAFT v2 for review.** Nothing has been built. Supersedes v1, which was narrower (widget + collector + analytics only).
+Status: **APPROVED (v2.1, 2026-09-24).** Decisions: monorepo, Beacon moves to Railway, user supplies Beacon demo data. Supersedes v1, which was narrower (widget + collector + analytics only).
 Date: 2026-09-20
 
 **What changed since v1:** the project is now modeled on the class reference transcript (a ChatGPT-written NPS platform spec: customers → surveys → responses, iframe widget, CSV export, published report snapshots, share links, customer email template). Decisions made with the user: **Python** backend, **no Vercel**, **Railway** as host, delivered in **two phases**, and the service is **attached to Beacon** by embedding (Beacon adds one script tag).
@@ -100,9 +100,10 @@ Indexes: `responses(survey_id, intent)`, `responses(created_at)`, `responses(cus
 
 ## 9. Repo and delivery
 
-- New GitHub repo **`beacon-nps`** under `vincentdr-code`; **private by default** (see §12, question 2). Created only after this spec is approved and the user confirms at that moment.
-- Layout: `app/` (routes, models, nps, queries, auth, seed), `templates/`, `static/`, `migrations/`, `tests/`, `docs/`, `.github/workflows/`, `Dockerfile`, `README.md`, `.env.example`, `pyproject.toml`.
+- **Monorepo:** `vincentdr-code/beacon-project` (**private**; switched from public on 2026-09-24 because Beacon's `lib/fallback-contacts.ts` holds third-party ZoomInfo contact data, in history too. Strip that before ever making it public). Beacon lives in `beacon/`, this service in `nps/`, both imported with full git history. Railway runs each folder as its own service.
+- Layout inside `nps/`: `app/` (routes, models, nps, queries, auth, seed), `templates/`, `static/`, `migrations/`, `tests/`, `docs/`, `.github/workflows/`, `Dockerfile`, `README.md`, `.env.example`, `pyproject.toml`.
 - Secrets only in Railway env vars and a git-ignored `.env.local`; `.env.example` has names only.
+- CI: one workflow at the repo root, with a job per folder, filtered by path.
 - README documents setup, env vars, migrations, seed, embedding, deployment to Railway, and how to move to another host/Postgres.
 - `docs/api.md` documents the loader attributes, postMessage protocol, and collector API so the service can be re-implemented elsewhere.
 
@@ -120,16 +121,17 @@ Modeled on the transcript, sharing Phase 1's `ResponseFilter` and `nps` module (
 
 Beacon-side change is small: add the script tag (survey slug, default intent) and optionally call `BeaconNPS.show({intent})` after prospect results load. Because allowed origins are stored per survey in the admin UI, a change to Beacon's URL is a config edit, not a code change.
 
-Recommended order (each is its own spec → plan → build):
-1. **NPS Phase 1** (this spec), deployed to Railway.
-2. **Beacon → GitHub, and off Vercel onto Railway** (the user has said no more Vercel). Until then the embed can be tested against Beacon's current URL.
-3. **Beacon embed** (tiny), verified live.
-4. **NPS Phase 2** (reports).
+Order:
+1. **NPS Phase 1** (this spec), built and tested locally, CI green.
+2. **Railway:** deploy `nps/` with Postgres, and move **Beacon** off Vercel to Railway (a Railway service rooted at `beacon/`, same env var names). Beacon's live URL changes to its Railway URL.
+3. **Beacon embed:** script tag in Beacon's layout, survey origin set to Beacon's Railway URL, verified live.
+4. Retire the Vercel deployment (the user does this in the Vercel dashboard once Railway is live).
+5. **NPS Phase 2** (reports).
 
 ## 12. Assumptions and open questions
 
-1. **Demo data for Beacon:** a customer named "Beacon" with survey slug `beacon-main`, and intents `prospect_search`, `contact_results`, `general`. Change if you have better names.
-2. **Repo visibility:** private by default. If your instructor needs to see the code, we add them as a collaborator, or make it public later. Comments are user feedback, so nothing sensitive is ever committed.
+1. **Demo data:** the user creates Beacon's real customer, survey and intents in the admin UI. The seed command only creates clearly fictional sample customers for trying out analytics.
+2. **Repo visibility:** private (see §9).
 3. **Admin access:** single shared password; per-person logins are out of scope.
 4. **Railway costs:** I have not verified Railway's current pricing or free allowance. Check the plan on your account before deploying.
 
