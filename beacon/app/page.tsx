@@ -33,7 +33,7 @@ export default function Home() {
       // Tell the NPS widget what this search returned, then ask once they've seen it.
       const context = searchOutcome(data, prompt);
       if (context) {
-        window.BeaconNPS?.setContext(context);
+        window.BeaconNPS?.setContext?.(context); // ?. : an older cached widget may lack it
         npsTimer.current = window.setTimeout(() => window.BeaconNPS?.show(), NPS_DELAY_MS);
       }
     } catch {
