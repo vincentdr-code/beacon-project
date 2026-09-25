@@ -23,6 +23,10 @@ export default function Home() {
       });
       const data: ProspectResponse = await res.json();
       setResponse(data);
+      if (data.results.length > 0) {
+        // Ask for NPS once the user has had a moment with their results.
+        window.setTimeout(() => window.BeaconNPS?.show({ intent: "prospect_search" }), 8000);
+      }
     } catch {
       setResponse({ results: [], error: "Network error — please try again." });
     } finally {
