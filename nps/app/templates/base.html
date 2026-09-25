@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Beacon NPS{% endblock %} · Beacon NPS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
+</head>
+<body>
+  {% if csrf is defined %}
+  <header class="topbar">
+    <a class="brand" href="/analytics">Beacon <em>NPS</em></a>
+    <nav>
+      <a href="/analytics" {% if nav == 'analytics' %}aria-current="page"{% endif %}>Analytics</a>
+      <a href="/admin/surveys" {% if nav == 'surveys' %}aria-current="page"{% endif %}>Surveys</a>
+      <a href="/admin/customers" {% if nav == 'customers' %}aria-current="page"{% endif %}>Customers</a>
+      <form method="post" action="/admin/logout" class="inline">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        <button type="submit" class="link">Log out</button>
+      </form>
+    </nav>
+  </header>
+  {% endif %}
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
