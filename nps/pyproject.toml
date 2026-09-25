@@ -26,8 +26,12 @@ postgres = ["psycopg[binary]>=3.2"]
 [tool.setuptools.packages.find]
 include = ["app*"]
 
+[tool.setuptools.package-data]
+app = ["templates/*.html", "static/*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "-m 'not e2e'"
 markers = ["e2e: browser tests; need `python -m playwright install chromium`"]
 
