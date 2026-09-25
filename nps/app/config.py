@@ -1,0 +1,20 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env.local", extra="ignore")
+
+    database_url: str = "sqlite:///./nps.db"
+    admin_password: str = ""
+    session_secret: str = ""
+    ip_hash_salt: str = "dev-salt-change-me"
+    cookie_secure: bool = False
+    rate_limit_per_hour: int = 20
+    app_env: str = "development"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
