@@ -14,11 +14,8 @@
     </select>
   </label>
   <label>Name <input name="name" value="{{ form.name }}" required></label>
-  <label>Slug <span class="muted small">used in the embed code as data-survey</span>
-    <input name="slug" value="{{ form.slug }}" placeholder="generated from name">
-  </label>
   <label>Question <input name="question" value="{{ form.question }}" maxlength="300" required></label>
-  <label>Allowed sites <span class="muted small">one origin per line, e.g. https://beacon.up.railway.app</span>
+  <label>Allowed sites <span class="muted small">websites that may show this survey, one per line, e.g. https://beacon-production-b85e.up.railway.app</span>
     <textarea name="allowed_origins" rows="3" class="code">{{ form.allowed_origins }}</textarea>
   </label>
   <label class="check"><input type="checkbox" name="active" {% if form.active == 'on' %}checked{% endif %}> Active</label>

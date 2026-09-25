@@ -19,7 +19,7 @@
     <label class="inline-field">Survey
       <select id="demo-survey">
         {% for s in surveys %}
-        <option value="{{ s.id }}" {% if default_survey and s.id == default_survey.id %}selected{% endif %}>{{ s.customer.name }} · {{ s.name }} ({{ s.slug }})</option>
+        <option value="{{ s.id }}" {% if default_survey and s.id == default_survey.id %}selected{% endif %}>{{ s.customer.name }} · {{ s.name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -35,7 +35,7 @@
 
 {% if not surveys %}
 <section class="panel">
-  <p>No surveys yet. <a href="/admin/customers">Add a customer</a>, then <a href="/admin/surveys/new">create a survey</a> (slug <code>beacon-main</code>).</p>
+  <p>No surveys yet. <a href="/admin/customers">Add a customer</a>, then <a href="/admin/surveys/new">create a survey</a>.</p>
 </section>
 {% endif %}
 
