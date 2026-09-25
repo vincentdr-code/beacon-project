@@ -34,6 +34,9 @@ testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-m 'not e2e'"
 markers = ["e2e: browser tests; need `python -m playwright install chromium`"]
+# Starlette 1.7 deprecates httpx in its TestClient in favour of the newer `httpx2` package.
+# Test-only noise; revisit when adopting httpx2 as a dev dependency.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [tool.ruff]
 line-length = 100

@@ -26,7 +26,7 @@ def test_outcome_line_from_beacon_meta():
         "location": "Washington, DC",
     }
     assert outcome_line(meta) == (
-        "8 results · 2 with contacts · construction · Washington, DC · "
+        "8 results · 2 with contacts · Construction · Washington, DC · "
         "“Construction management firms in the DMV”"
     )
 
@@ -84,3 +84,15 @@ def test_weekly_trend_buckets_by_week(db, survey):
     assert trend[-2]["nps"] == -100
     assert trend[0]["nps"] is None
     assert trend[-1]["week_start"] < trend[-1]["week_end"]
+
+
+def test_humanize_market_labels():
+    from app.outcomes import humanize
+
+    assert humanize("aerospace_defense") == "Aerospace & defense"
+    assert humanize("healthcare_it") == "Healthcare IT"
+    assert humanize("mep") == "MEP"
+    assert humanize("construction") == "Construction"
+    assert humanize("civil engineering") == "Civil engineering"
+    assert humanize("Washington, DC") == "Washington, DC"
+    assert humanize("MEP") == "MEP"

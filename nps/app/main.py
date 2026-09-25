@@ -1,4 +1,6 @@
-from fastapi import FastAPI, Request
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -28,6 +30,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         field = ".".join(str(p) for p in first.get("loc", []) if p != "body")
         message = f"{field}: {first.get('msg', 'invalid')}" if field else "Invalid request"
         return JSONResponse({"error": message}, status_code=422)
+
+    @app.middleware("http")
+    async def _security_headers(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        response = await call_next(request)
+        headers = response.headers
+        headers.setdefault("X-Content-Type-Options", "nosniff")
+        headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # Only /embed is meant to be framed, and it sets its own per-survey policy.
+        headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'")
+        if request.app.state.settings.cookie_secure:
+            headers.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+        return response
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(public.router)

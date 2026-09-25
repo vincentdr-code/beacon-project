@@ -36,10 +36,7 @@ const cache = new Map<string, Contact[]>();
 
 // Fallback chain: static → Hunter.io → Apollo.io
 // Caches empty arrays too to prevent hammering external APIs.
-async function withFallbackChain(
-  companyName: string,
-  _titleKeywords?: string[]
-): Promise<Contact[]> {
+async function withFallbackChain(companyName: string): Promise<Contact[]> {
   // Level 1: Static fallback (ZoomInfo-sourced)
   const staticContacts = getFallbackContacts(companyName);
   if (staticContacts && staticContacts.length > 0) return staticContacts;
@@ -63,12 +60,10 @@ export async function findLeadership(
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const withFallback = (): Contact[] => getFallbackContacts(companyName) ?? [];
-
   // Free-tier path: no PDL key means use the fallback chain.
   const apiKey = process.env.PDL_API_KEY;
   if (!apiKey) {
-    const contacts = await withFallbackChain(companyName, titleKeywords);
+    const contacts = await withFallbackChain(companyName);
     cache.set(cacheKey, contacts);
     return contacts;
   }
@@ -109,25 +104,25 @@ export async function findLeadership(
   });
 
   if (res.status === 404) {
-    const contacts = await withFallbackChain(companyName, titleKeywords);
+    const contacts = await withFallbackChain(companyName);
     cache.set(cacheKey, contacts);
     return contacts;
   }
   if (res.status === 429) {
     console.warn(`PDL rate limited for: ${companyName}`);
-    const contacts = await withFallbackChain(companyName, titleKeywords);
+    const contacts = await withFallbackChain(companyName);
     cache.set(cacheKey, contacts);
     return contacts;
   }
   if (res.status === 402) {
     console.error("PDL quota exhausted (402) — using fallback chain");
-    const contacts = await withFallbackChain(companyName, titleKeywords);
+    const contacts = await withFallbackChain(companyName);
     cache.set(cacheKey, contacts);
     return contacts;
   }
   if (!res.ok) {
     console.error(`PDL error ${res.status} for: ${companyName}`);
-    const contacts = await withFallbackChain(companyName, titleKeywords);
+    const contacts = await withFallbackChain(companyName);
     cache.set(cacheKey, contacts);
     return contacts;
   }
@@ -160,7 +155,7 @@ export async function findLeadership(
   }
 
   // PDL returned no results after filtering; try fallback chain
-  const fallbackContacts = await withFallbackChain(companyName, titleKeywords);
+  const fallbackContacts = await withFallbackChain(companyName);
   cache.set(cacheKey, fallbackContacts);
   return fallbackContacts;
 }
