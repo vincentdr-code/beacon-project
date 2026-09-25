@@ -6,6 +6,19 @@ import { findContactsApollo } from "@/lib/apollo";
 
 const PDL_BASE_URL = "https://api.peopledatalabs.com/v5/person/search";
 
+// Fields we read from a PDL person record (the API returns many more).
+interface PdlPerson {
+  full_name?: string;
+  first_name?: string;
+  last_name?: string;
+  job_title?: string;
+  job_company_name?: string;
+  work_email?: string;
+  emails?: { address?: string }[];
+  mobile_phone?: string;
+  phone_numbers?: string[];
+}
+
 // Default title keywords for industries where Claude didn't extract any.
 // Kept generic so it still finds decision-makers in unfamiliar verticals.
 const DEFAULT_TITLE_KEYWORDS = [
@@ -120,7 +133,7 @@ export async function findLeadership(
   }
 
   const data = await res.json();
-  const people: Record<string, any>[] = data.data ?? [];
+  const people: PdlPerson[] = data.data ?? [];
 
   // Substring LIKE can match unrelated companies for short names ("twenty");
   // require the query name as a whole word in the person's employer name.
