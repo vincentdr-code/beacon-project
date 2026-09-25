@@ -1,7 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse,
+    Response,
+)
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -36,6 +42,12 @@ def client_ip(request: Request) -> str:
 
 def error(status: int, message: str) -> JSONResponse:
     return JSONResponse({"error": message}, status_code=status)
+
+
+@router.get("/", include_in_schema=False)
+def home() -> RedirectResponse:
+    # The service's only human-facing page is the admin dashboard.
+    return RedirectResponse("/analytics", status_code=303)
 
 
 @router.get("/healthz")
