@@ -16,6 +16,12 @@ def payload(**overrides):
     return {**base, **overrides}
 
 
+def test_root_redirects_to_analytics(client):
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 303
+    assert r.headers["location"] == "/analytics"
+
+
 def test_healthz(client):
     assert client.get("/healthz").json() == {"ok": True}
 
