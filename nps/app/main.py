@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import LoginRequired, LoginThrottle, login_url
 from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
-from app.routes import admin, public
+from app.routes import admin, analytics, public
 from app.templating import STATIC_DIR
 
 
@@ -32,4 +32,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     app.include_router(public.router)
     app.include_router(admin.router)
+    app.include_router(analytics.router)
     return app

@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="heading-row">
+  <h1 class="display">Analytics</h1>
+  <a class="button" href="/analytics/export.csv?{{ rf.to_query() }}">Export CSV</a>
+</div>
+
+<form method="get" action="/analytics" class="panel filters">
+  <label>Customer
+    <select name="customer">
+      <option value="">All customers</option>
+      {% for c in customers %}<option value="{{ c.id }}" {% if rf.customer == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Survey
+    <select name="survey">
+      <option value="">All surveys</option>
+      {% for s in surveys %}<option value="{{ s.id }}" {% if rf.survey == s.id %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Period
+    <select name="days">
+      <option value="">All time / custom</option>
+      {% for d in (7, 30, 90) %}<option value="{{ d }}" {% if rf.days == d %}selected{% endif %}>Last {{ d }} days</option>{% endfor %}
+    </select>
+  </label>
+  <label>From <input type="date" name="start" value="{{ rf.start or '' }}"></label>
+  <label>To <input type="date" name="end" value="{{ rf.end or '' }}"></label>
+  <label>Category
+    <select name="category">
+      <option value="">All</option>
+      {% for c in ("promoter", "passive", "detractor") %}<option value="{{ c }}" {% if rf.category == c %}selected{% endif %}>{{ c | capitalize }}s</option>{% endfor %}
+    </select>
+  </label>
+  <label>Score from
+    <select name="score_min"><option value="">0</option>{% for n in range(1, 11) %}<option {% if rf.score_min == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  </label>
+  <label>Score to
+    <select name="score_max"><option value="">10</option>{% for n in range(0, 10) %}<option {% if rf.score_max == n %}selected{% endif %}>{{ n }}</option>{% endfor %}</select>
+  </label>
+  {% if rf.score is not none %}<input type="hidden" name="score" value="{{ rf.score }}">{% endif %}
+  {% if rf.intent %}<input type="hidden" name="intent" value="{{ rf.intent }}">{% endif %}
+  <input type="hidden" name="sort" value="{{ rf.sort }}">
+  <input type="hidden" name="group" value="{{ rf.group }}">
+  <div class="row">
+    <button type="submit" class="primary">Apply</button>
+    <a class="button" href="/analytics">Reset</a>
+  </div>
+</form>
+
+{% if rf.intent or rf.score is not none %}
+<p class="row small">
+  Showing
+  {% if rf.intent %}<span class="pill active">intent: {{ rf.intent }}</span> <a href="?{{ rf.to_query(intent=None) }}">All intents</a>{% endif %}
+  {% if rf.score is not none %}<span class="pill active">score: {{ rf.score }}</span> <a href="?{{ rf.to_query(score=None) }}">All scores</a>{% endif %}
+</p>
+{% endif %}
+
+<section class="tiles" aria-label="Summary">
+  <div class="tile">
+    <div class="label">NPS</div>
+    <div class="value" data-metric="nps">{{ summary.nps | num }}</div>
+    <div class="sub">−100 to +100</div>
+  </div>
+  <div class="tile">
+    <div class="label">Responses</div>
+    <div class="value" data-metric="count">{{ summary.count }}</div>
+  </div>
+  <div class="tile">
+    <div class="label">Average score</div>
+    <div class="value" data-metric="average">{{ summary.average | num }}</div>
+  </div>
+  <div class="tile">
+    <div class="label">Promoters · passives · detractors</div>
+    <div class="sub">{{ summary.promoter_pct | num('%') }} · {{ summary.passive_pct | num('%') }} · {{ summary.detractor_pct | num('%') }}</div>
+    <div class="split" aria-hidden="true">
+      <span class="bg-promoter" style="width: {{ summary.promoter_pct or 0 }}%"></span>
+      <span class="bg-passive" style="width: {{ summary.passive_pct or 0 }}%"></span>
+      <span class="bg-detractor" style="width: {{ summary.detractor_pct or 0 }}%"></span>
+    </div>
+  </div>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Score distribution</h2>
+    <div class="dist" role="list">
+      {% for n in range(11) %}
+      <a class="col" role="listitem" href="?{{ rf.to_query(score=n) }}" title="{{ dist[n] }} responses scored {{ n }}" style="text-decoration:none">
+        <span class="n">{{ dist[n] }}</span>
+        <span class="bar bg-{{ classify(n) }}" style="height: {{ (dist[n] / dist_max * 100) | round(1) }}%"></span>
+        <span class="s">{{ n }}</span>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>By intent</h2>
+    {% if breakdown %}
+    <div class="table-scroll">
+    <table>
+      <thead><tr><th>Intent</th><th>Resp.</th><th>NPS</th><th>Avg</th><th>P / P / D %</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a class="pill {% if not rf.intent %}active{% endif %}" href="?{{ rf.to_query(intent=None) }}">All intents</a></td>
+          <td colspan="4"></td>
+        </tr>
+        {% for b in breakdown %}
+        <tr>
+          <td><a class="pill {% if rf.intent == b.intent %}active{% endif %}" href="?{{ rf.to_query(intent=b.intent) }}">{{ b.intent }}</a></td>
+          <td>{{ b.summary.count }}</td>
+          <td><strong>{{ b.summary.nps | num }}</strong></td>
+          <td>{{ b.summary.average | num }}</td>
+          <td class="small nowrap">{{ b.summary.promoter_pct | num }} / {{ b.summary.passive_pct | num }} / {{ b.summary.detractor_pct | num }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="muted">No intents yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="heading-row">
+    <h2>Responses</h2>
+    <div class="row small">
+      Sort:
+      <a class="pill {% if rf.sort == 'score_desc' %}active{% endif %}" href="?{{ rf.to_query(sort='score_desc') }}">Score high→low</a>
+      <a class="pill {% if rf.sort == 'score_asc' %}active{% endif %}" href="?{{ rf.to_query(sort='score_asc') }}">Score low→high</a>
+      <a class="pill {% if rf.sort == 'newest' %}active{% endif %}" href="?{{ rf.to_query(sort='newest') }}">Newest</a>
+      <a class="pill {% if rf.sort == 'oldest' %}active{% endif %}" href="?{{ rf.to_query(sort='oldest') }}">Oldest</a>
+      &nbsp;Group:
+      <a class="pill {% if rf.group == 'none' %}active{% endif %}" href="?{{ rf.to_query(group='none') }}">None</a>
+      <a class="pill {% if rf.group == 'intent' %}active{% endif %}" href="?{{ rf.to_query(group='intent') }}">By intent</a>
+    </div>
+  </div>
+
+  {% if not rows %}
+    <p class="muted">No responses match these filters yet.</p>
+  {% elif rf.group == 'intent' %}
+    {% for g in groups %}
+    <details class="group" open>
+      <summary>
+        <span>{{ g.intent }}</span>
+        <span class="small muted">{{ g.summary.count }} responses · NPS {{ g.summary.nps | num }} · avg {{ g.summary.average | num }}</span>
+      </summary>
+      {% with items = g.rows %}{% include "_responses_table.html" %}{% endwith %}
+    </details>
+    {% endfor %}
+  {% else %}
+    {% with items = rows %}{% include "_responses_table.html" %}{% endwith %}
+  {% endif %}
+
+  {% if truncated %}
+  <p class="small muted">Showing the first {{ rows | length }} responses. Export CSV to get all of them.</p>
+  {% endif %}
+</section>
+{% endblock %}

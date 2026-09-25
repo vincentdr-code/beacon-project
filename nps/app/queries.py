@@ -45,6 +45,10 @@ def filtered_responses(
     return list(db.scalars(stmt).all())
 
 
+def filtered_scores(db: Session, rf: ResponseFilter, *, now: datetime | None = None) -> list[int]:
+    return list(db.scalars(rf.apply(select(models.Response.score), now=now)).all())
+
+
 def intent_breakdown(
     db: Session, rf: ResponseFilter, *, now: datetime | None = None
 ) -> list[IntentStat]:

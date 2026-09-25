@@ -3,6 +3,8 @@ from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
 
+from app.nps import classify
+
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
 TEMPLATES_DIR = PACKAGE_DIR / "templates"
@@ -19,4 +21,17 @@ def fmt_datetime(value: datetime | None) -> str:
     return _as_utc(value).strftime("%Y-%m-%d %H:%M UTC") if value else ""
 
 
+def fmt_iso(value: datetime | None) -> str:
+    return _as_utc(value).isoformat() if value else ""
+
+
+def fmt_number(value: float | int | None, suffix: str = "") -> str:
+    if value is None:
+        return "–"
+    text = f"{value:g}" if isinstance(value, float) else str(value)
+    return text + suffix
+
+
 templates.env.filters["dt"] = fmt_datetime
+templates.env.filters["num"] = fmt_number
+templates.env.globals["classify"] = classify
