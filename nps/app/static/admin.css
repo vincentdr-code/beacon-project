@@ -200,3 +200,11 @@ details.group[open] > summary::before { content: "▾ "; }
 /* full-screen presenting */
 :fullscreen body, body:fullscreen { overflow: auto; }
 :fullscreen .wrap { max-width: none; padding: 24px 40px; }
+
+/* AI themes */
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 12px; }
+.theme-group h3 { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
+.theme { border-top: 1px solid var(--line); padding: 10px 0; }
+.theme-title { font-weight: 600; }
+.theme p { margin: 4px 0 6px; }
+.theme blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--line); color: var(--muted); font-style: italic; }

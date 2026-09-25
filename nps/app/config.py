@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     audience_rate_limit_per_hour: int = 300
     app_env: str = "development"
     demo_beacon_url: str = ""  # site shown in /admin/demo, e.g. https://beacon.example
+    anthropic_api_key: str = ""  # enables the AI comment summary in /admin/demo
 
 
 @lru_cache
