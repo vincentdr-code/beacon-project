@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<section class="login">
+  <h1 class="display">Beacon <em>NPS</em></h1>
+  <p class="muted">Admin access</p>
+  <form method="post" action="/admin/login" class="panel stack">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" required autofocus>
+    </label>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <button type="submit" class="primary">Log in</button>
+  </form>
+</section>
+{% endblock %}

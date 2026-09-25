@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ "Edit survey" if survey else "New survey" }}{% endblock %}
+{% block content %}
+<h1 class="display">{{ "Edit survey" if survey else "New survey" }}</h1>
+
+<form method="post" action="{{ '/admin/surveys/' ~ survey.id ~ '/edit' if survey else '/admin/surveys/new' }}" class="panel stack narrow">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>Customer
+    <select name="customer_id" required>
+      <option value="">Choose…</option>
+      {% for c in customers %}
+      <option value="{{ c.id }}" {% if c.id == form.customer_id %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Name <input name="name" value="{{ form.name }}" required></label>
+  <label>Slug <span class="muted small">used in the embed code as data-survey</span>
+    <input name="slug" value="{{ form.slug }}" placeholder="generated from name">
+  </label>
+  <label>Question <input name="question" value="{{ form.question }}" maxlength="300" required></label>
+  <label>Allowed sites <span class="muted small">one origin per line, e.g. https://beacon.up.railway.app</span>
+    <textarea name="allowed_origins" rows="3" class="code">{{ form.allowed_origins }}</textarea>
+  </label>
+  <label class="check"><input type="checkbox" name="active" {% if form.active == 'on' %}checked{% endif %}> Active</label>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <div class="row">
+    <button type="submit" class="primary">Save survey</button>
+    <a class="button" href="/admin/surveys">Cancel</a>
+  </div>
+</form>
+{% endblock %}

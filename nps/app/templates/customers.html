@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Customers{% endblock %}
+{% block content %}
+<h1 class="display">Customers</h1>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>All customers</h2>
+    {% if customers %}
+    <table>
+      <thead><tr><th>Name</th><th>Slug</th><th>Contact</th></tr></thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td>{{ c.name }}</td>
+          <td><code>{{ c.slug }}</code></td>
+          <td>{{ c.primary_contact_name or "" }}{% if c.primary_contact_email %} <span class="muted">{{ c.primary_contact_email }}</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p class="muted">No customers yet. Add one to start creating surveys.</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Add customer</h2>
+    <form method="post" action="/admin/customers" class="stack">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label>Name <input name="name" value="{{ form.name or '' }}" required></label>
+      <label>Slug <input name="slug" value="{{ form.slug or '' }}" placeholder="generated from name"></label>
+      <label>Contact name <input name="contact_name" value="{{ form.contact_name or '' }}"></label>
+      <label>Contact email <input type="email" name="contact_email" value="{{ form.contact_email or '' }}"></label>
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit" class="primary">Add customer</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

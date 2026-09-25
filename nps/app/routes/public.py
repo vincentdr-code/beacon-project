@@ -1,0 +1,163 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, Depends, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app import models
+from app.config import Settings
+from app.deps import get_app_settings, get_db
+from app.schemas import ResponseIn
+from app.security import frame_ancestors, hash_ip, strip_query
+from app.templating import STATIC_DIR, templates
+
+router = APIRouter()
+
+DEDUPE_WINDOW = timedelta(hours=24)
+RATE_WINDOW = timedelta(hours=1)
+
+
+def find_active_survey(db: Session, slug: str) -> models.Survey | None:
+    return db.scalar(
+        select(models.Survey).where(models.Survey.slug == slug, models.Survey.active.is_(True))
+    )
+
+
+def client_ip(request: Request) -> str:
+    # Behind Railway's proxy the real client is the last hop the proxy appended;
+    # earlier hops are client-controlled and cannot be trusted.
+    forwarded = request.headers.get("x-forwarded-for", "")
+    hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+    if hops:
+        return hops[-1]
+    return request.client.host if request.client else "unknown"
+
+
+def error(status: int, message: str) -> JSONResponse:
+    return JSONResponse({"error": message}, status_code=status)
+
+
+@router.get("/healthz")
+def healthz() -> dict[str, bool]:
+    return {"ok": True}
+
+
+@router.get("/widget.js")
+def widget_js() -> FileResponse:
+    return FileResponse(
+        STATIC_DIR / "widget.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
+
+
+@router.get("/embed", response_class=HTMLResponse)
+def embed(
+    request: Request,
+    survey: str = "",
+    intent: str = "general",
+    rid: str = "",
+    uid: str = "",
+    page: str = "",
+    ref: str = "",
+    db: Session = Depends(get_db),
+) -> Response:
+    found = find_active_survey(db, survey)
+    if found is None:
+        return HTMLResponse(
+            "Survey not found",
+            status_code=404,
+            headers={"Content-Security-Policy": "frame-ancestors 'none'"},
+        )
+    config = {
+        "survey": found.slug,
+        "intent": intent,
+        "respondentId": rid,
+        "externalUserId": uid or None,
+        "pageUrl": page or None,
+        "referrer": ref or None,
+    }
+    response = templates.TemplateResponse(
+        request, "embed.html", {"question": found.question, "config": config}
+    )
+    response.headers["Content-Security-Policy"] = (
+        f"frame-ancestors {frame_ancestors(found.allowed_origins)}"
+    )
+    return response
+
+
+@router.get("/demo", response_class=HTMLResponse, include_in_schema=False)
+def demo(
+    request: Request,
+    survey: str = "",
+    intent: str = "general",
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> Response:
+    if settings.app_env == "production":
+        return HTMLResponse("Not found", status_code=404)
+    surveys = db.scalars(select(models.Survey).where(models.Survey.active.is_(True))).all()
+    chosen = survey or (surveys[0].slug if surveys else "")
+    return templates.TemplateResponse(
+        request,
+        "demo.html",
+        {
+            "surveys": surveys,
+            "survey": chosen,
+            "intent": intent,
+            "base_url": str(request.base_url).rstrip("/"),
+        },
+    )
+
+
+@router.post("/api/responses", status_code=201)
+def create_response(
+    body: ResponseIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> Response:
+    found = find_active_survey(db, body.survey)
+    if found is None:
+        return error(404, "Survey not found")
+
+    now = datetime.now(UTC)
+    ip_hash = hash_ip(client_ip(request), settings.ip_hash_salt)
+
+    recent_from_ip = db.scalar(
+        select(func.count())
+        .select_from(models.Response)
+        .where(models.Response.ip_hash == ip_hash, models.Response.created_at > now - RATE_WINDOW)
+    )
+    if (recent_from_ip or 0) >= settings.rate_limit_per_hour:
+        return error(429, "Too many responses, please try again later")
+
+    duplicate = db.scalar(
+        select(models.Response.id).where(
+            models.Response.respondent_id == body.respondent_id,
+            models.Response.survey_id == found.id,
+            models.Response.intent == body.intent,
+            models.Response.created_at > now - DEDUPE_WINDOW,
+        )
+    )
+    if duplicate:
+        return error(409, "You have already answered this survey")
+
+    row = models.Response(
+        customer_id=found.customer_id,
+        survey_id=found.id,
+        intent=body.intent,
+        score=body.score,
+        comment=body.comment,
+        respondent_id=body.respondent_id,
+        external_user_id=body.external_user_id,
+        page_url=strip_query(body.page_url),
+        referrer=strip_query(body.referrer),
+        meta=body.metadata,
+        ip_hash=ip_hash,
+        created_at=now,
+    )
+    db.add(row)
+    db.commit()
+    return JSONResponse({"id": row.id}, status_code=201)

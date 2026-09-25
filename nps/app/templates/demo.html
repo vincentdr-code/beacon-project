@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Widget demo · Beacon NPS</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='admin.css') }}">
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="display">Widget demo host page</h1>
+    <p class="muted">Development only. This page plays the part of an external site that embeds the widget.</p>
+    <form method="get" class="panel row">
+      <label>Survey
+        <select name="survey">
+          {% for s in surveys %}<option value="{{ s.slug }}" {% if s.slug == survey %}selected{% endif %}>{{ s.name }} ({{ s.slug }})</option>{% endfor %}
+        </select>
+      </label>
+      <label>Intent <input name="intent" value="{{ intent }}"></label>
+      <button type="submit" class="primary">Load</button>
+      <button type="button" onclick="localStorage.clear(); location.reload()">Reset “already answered”</button>
+    </form>
+    {% if survey %}
+    <p class="small muted">Embed code on this page:</p>
+    <pre class="panel code">&lt;script src="{{ base_url }}/widget.js" data-survey="{{ survey }}" data-intent="{{ intent }}" async&gt;&lt;/script&gt;</pre>
+    <script src="{{ base_url }}/widget.js" data-survey="{{ survey }}" data-intent="{{ intent }}" async></script>
+    {% else %}
+    <p class="panel">No surveys yet. Run <code>python -m app.seed</code> or create one in /admin/surveys.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

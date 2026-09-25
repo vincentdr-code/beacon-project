@@ -1,0 +1,26 @@
+{# expects: items (list of responses), rf #}
+<div class="table-scroll">
+<table class="responses">
+  <thead>
+    <tr>
+      <th><a href="?{{ rf.to_query(sort='score_asc' if rf.sort == 'score_desc' else 'score_desc') }}">Score {{ '↓' if rf.sort == 'score_desc' else ('↑' if rf.sort == 'score_asc' else '') }}</a></th>
+      <th>Comment</th>
+      <th>Intent</th>
+      <th>Customer · survey</th>
+      <th><a href="?{{ rf.to_query(sort='oldest' if rf.sort == 'newest' else 'newest') }}">Date {{ '↓' if rf.sort == 'newest' else ('↑' if rf.sort == 'oldest' else '') }}</a></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in items %}
+    {% set cat = classify(r.score) %}
+    <tr>
+      <td><span class="badge bg-{{ cat }}" title="{{ cat }}">{{ r.score }}</span></td>
+      <td class="comment-cell"><div class="comment">{% if r.comment %}{{ r.comment }}{% else %}<span class="muted">No comment</span>{% endif %}</div></td>
+      <td><a class="pill" href="?{{ rf.to_query(intent=r.intent) }}">{{ r.intent }}</a></td>
+      <td class="small">{{ r.customer.name }} · {{ r.survey.name }}</td>
+      <td class="small nowrap muted">{{ r.created_at | dt }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
