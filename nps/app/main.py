@@ -10,6 +10,7 @@ from app.config import Settings, get_settings
 from app.db import make_engine, make_session_factory
 from app.routes import admin, analytics, demo, public
 from app.templating import STATIC_DIR
+from app.themes import ThemeService, default_client_factory
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -19,6 +20,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.engine = make_engine(settings.database_url)
     app.state.session_factory = make_session_factory(app.state.engine)
     app.state.login_throttle = LoginThrottle()
+    # Looked up at call time so tests can swap in a fake Claude client.
+    app.state.themes_client_factory = default_client_factory
+    app.state.themes = ThemeService(lambda s: app.state.themes_client_factory(s))
 
     @app.exception_handler(LoginRequired)
     async def _login_required(_request: Request, exc: LoginRequired) -> RedirectResponse:

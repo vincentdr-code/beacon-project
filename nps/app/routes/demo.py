@@ -29,6 +29,7 @@ from app.queries import (
 from app.routes.public import as_utc
 from app.security import is_valid_origin
 from app.templating import fmt_iso, templates
+from app.themes import MAX_COMMENTS, CommentIn, ThemesError, ThemeService
 
 router = APIRouter(prefix="/admin/demo")
 
@@ -175,6 +176,29 @@ def set_audience_mode(
     db.commit()
     until = as_utc(target.audience_until)
     return JSONResponse({"audience_until": until.isoformat() if until else None})
+
+
+@router.post("/themes")
+def comment_themes(
+    request: Request,
+    csrf: str = Form(""),
+    survey: str = Form(""),
+    demo: str = Form("1"),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+    session: AdminSession = Depends(require_admin),
+) -> JSONResponse:
+    """AI summary of recurring comment themes per search outcome (admin-triggered only)."""
+    check_csrf(request, session, csrf)
+    target = _survey_or_404(db, survey)
+    rf = ResponseFilter.from_params({"survey": target.id, "demo": demo, "sort": "newest"})
+    rows = [r for r in filtered_responses(db, rf, limit=MAX_COMMENTS * 3) if r.comment]
+    comments = [CommentIn(label_for(r.intent), r.score, r.comment or "") for r in rows]
+    service: ThemeService = request.app.state.themes
+    try:
+        return JSONResponse(service.summarize(settings, comments[:MAX_COMMENTS]))
+    except ThemesError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=exc.status)
 
 
 @router.post("/sample")

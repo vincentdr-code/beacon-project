@@ -454,6 +454,52 @@
     }).catch(function (e) { say(e.message); });
   });
 
+  // ---- AI themes -------------------------------------------------------------
+  function renderThemes(data) {
+    var box = $("themes");
+    box.textContent = "";
+    if (!data.groups.length) {
+      $("themes-status").textContent = "No comments to summarize yet.";
+      return;
+    }
+    $("themes-status").textContent =
+      "AI summary of " + data.analyzed + " comments. Check before quoting.";
+    data.groups.forEach(function (g) {
+      var group = document.createElement("div");
+      group.className = "theme-group";
+      var h = document.createElement("h3");
+      h.textContent = g.outcome;
+      group.appendChild(h);
+      g.themes.forEach(function (t) {
+        var item = document.createElement("div");
+        item.className = "theme";
+        var title = document.createElement("div");
+        title.className = "theme-title";
+        title.textContent = t.title + " · " + t.count + " comment" + (t.count === 1 ? "" : "s");
+        var summary = document.createElement("p");
+        summary.textContent = t.summary;
+        item.append(title, summary);
+        t.quotes.forEach(function (q) {
+          var quote = document.createElement("blockquote");
+          quote.textContent = "“" + q + "”";
+          item.appendChild(quote);
+        });
+        group.appendChild(item);
+      });
+      box.appendChild(group);
+    });
+  }
+
+  $("btn-themes").addEventListener("click", function () {
+    var button = $("btn-themes");
+    button.disabled = true;
+    $("themes-status").textContent = "Reading the comments… this can take up to a minute.";
+    post("/admin/demo/themes", { demo: $("opt-demo").checked ? "1" : "0" })
+      .then(renderThemes)
+      .catch(function (e) { $("themes-status").textContent = e.message; })
+      .then(function () { button.disabled = false; });
+  });
+
   if (surveySelect) surveySelect.addEventListener("change", function () {
     seen = null;
     if ($("audience-qr")) $("audience-qr").src = "/admin/demo/qr.svg?survey=" + encodeURIComponent(surveySelect.value);
