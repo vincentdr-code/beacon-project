@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     rate_limit_per_hour: int = 20
     app_env: str = "development"
+    demo_beacon_url: str = ""  # site shown in /admin/demo, e.g. https://beacon.example
 
 
 @lru_cache

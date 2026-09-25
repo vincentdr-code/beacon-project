@@ -67,9 +67,11 @@ def test_hash_ip_is_salted_and_stable():
     assert len(hash_ip("1.2.3.4", "s")) == 64
 
 
-def test_frame_ancestors():
-    assert frame_ancestors([]) == "'none'"
+def test_frame_ancestors_always_allows_self():
+    # 'self' lets the admin demo console frame a host site that frames the widget:
+    # browsers check every ancestor in the chain, including the NPS origin at the top.
+    assert frame_ancestors([]) == "'self'"
     assert frame_ancestors(["https://a.example", "https://b.example:8443"]) == (
-        "https://a.example https://b.example:8443"
+        "'self' https://a.example https://b.example:8443"
     )
-    assert frame_ancestors(["https://a.example; script-src *", "nope", "*"]) == "'none'"
+    assert frame_ancestors(["https://a.example; script-src *", "nope", "*"]) == "'self'"

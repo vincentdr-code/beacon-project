@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Demo console{% endblock %}
+{% block content %}
+<div class="demo-bar">
+  <div class="demo-controls">
+    <div class="tabs" role="tablist" aria-label="Demo views">
+      <button type="button" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="true">1 · Beacon demo</button>
+      <button type="button" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false">2 · Score &amp; analytics</button>
+    </div>
+    <div class="live-nps" aria-live="polite">
+      <span class="label">Live NPS</span>
+      <span class="value" data-live="nps">–</span>
+      <span class="sub"><span data-live="count">0</span> responses</span>
+    </div>
+  </div>
+
+  <div class="demo-controls small">
+    <label class="inline-field">Survey
+      <select id="demo-survey">
+        {% for s in surveys %}
+        <option value="{{ s.id }}" {% if default_survey and s.id == default_survey.id %}selected{% endif %}>{{ s.customer.name }} · {{ s.name }} ({{ s.slug }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="inline-field">Intent <input id="demo-intent" value="prospect_search" size="14"></label>
+    <button type="button" id="btn-show" {% if not beacon_url %}disabled{% endif %}>Show survey now</button>
+    <button type="button" id="btn-start">Start demo</button>
+    <button type="button" id="btn-reset" disabled>Reset demo</button>
+    <span id="demo-status" class="muted" role="status"></span>
+    <span class="muted small hint">Keys 1 / 2 switch tabs (click outside the site first).</span>
+  </div>
+</div>
+
+{% if not surveys %}
+<section class="panel">
+  <p>No surveys yet. <a href="/admin/customers">Add a customer</a>, then <a href="/admin/surveys/new">create a survey</a> (slug <code>beacon-main</code>).</p>
+</section>
+{% endif %}
+
+<section id="panel-site" role="tabpanel" aria-labelledby="tab-site" class="demo-panel">
+  {% if beacon_url %}
+  <iframe id="site-frame" src="{{ beacon_url }}" title="Beacon live site" class="site-frame"></iframe>
+  {% else %}
+  <div class="panel">
+    <p><strong>No site to show.</strong> Set the <code>DEMO_BEACON_URL</code> environment variable on this service (for example <code>https://beacon-production-b85e.up.railway.app</code>) and redeploy.</p>
+  </div>
+  {% endif %}
+</section>
+
+<section id="panel-stats" role="tabpanel" aria-labelledby="tab-stats" class="demo-panel" hidden>
+  <div class="row small demo-options">
+    <label class="check"><input type="checkbox" id="opt-demo" checked> Include sample data</label>
+    <label class="inline-field">Sort
+      <select id="opt-sort">
+        <option value="newest">Newest first</option>
+        <option value="score_desc">Score high → low</option>
+        <option value="score_asc">Score low → high</option>
+      </select>
+    </label>
+    <button type="button" id="btn-sample">Load sample data</button>
+    <button type="button" id="btn-sample-remove">Remove sample data</button>
+    <span class="muted" id="updated-at"></span>
+  </div>
+
+  <section class="tiles">
+    <div class="tile tile-hero"><div class="label">NPS</div><div class="value" data-stat="nps">–</div><div class="sub">−100 to +100</div></div>
+    <div class="tile"><div class="label">Responses</div><div class="value" data-stat="count">0</div></div>
+    <div class="tile"><div class="label">Average score</div><div class="value" data-stat="average">–</div></div>
+    <div class="tile">
+      <div class="label">Promoters · passives · detractors</div>
+      <div class="sub" data-stat="split">–</div>
+      <div class="split" aria-hidden="true"><span class="bg-promoter" data-bar="promoter"></span><span class="bg-passive" data-bar="passive"></span><span class="bg-detractor" data-bar="detractor"></span></div>
+    </div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel"><h2>Score distribution</h2><div class="dist" id="dist"></div></section>
+    <section class="panel">
+      <h2>By intent</h2>
+      <div class="table-scroll"><table><thead><tr><th>Intent</th><th>Resp.</th><th>NPS</th><th>Avg</th></tr></thead><tbody id="breakdown"></tbody></table></div>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Latest responses</h2>
+    <div class="table-scroll">
+      <table class="responses"><thead><tr><th>Score</th><th>Comment</th><th>Intent</th><th>When</th></tr></thead><tbody id="responses"></tbody></table>
+    </div>
+    <p class="muted small" id="empty-note" hidden>No responses yet. Answer the survey in tab 1, or load sample data.</p>
+  </section>
+</section>
+
+<input type="hidden" name="csrf" value="{{ csrf }}" id="demo-csrf">
+<script id="demo-config" type="application/json">{{ config | tojson }}</script>
+<script src="{{ url_for('static', path='demo.js') }}"></script>
+{% endblock %}

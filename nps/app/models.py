@@ -72,6 +72,7 @@ class Response(Base):
         Index("ix_responses_survey_intent", "survey_id", "intent"),
         Index("ix_responses_created_at", "created_at"),
         Index("ix_responses_customer_id", "customer_id"),
+        Index("ix_responses_is_demo", "is_demo"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -87,6 +88,8 @@ class Response(Base):
     # "metadata" is reserved on SQLAlchemy declarative classes, so the attribute is meta.
     meta: Mapped[dict[str, Any] | None] = mapped_column("metadata", JSON, nullable=True)
     ip_hash: Mapped[str] = mapped_column(String(64), default="")
+    # Fictional sample rows loaded from the demo console; removable as a set.
+    is_demo: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
 
     customer: Mapped[Customer] = relationship()

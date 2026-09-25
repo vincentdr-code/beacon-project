@@ -43,7 +43,18 @@ Once it's running, these pages are available:
 | `COOKIE_SECURE` | prod: `true` | Only send the admin cookie over HTTPS. |
 | `RATE_LIMIT_PER_HOUR` | no (20) | Max responses per client IP per hour. |
 | `APP_ENV` | prod: `production` | Disables `/demo` and the seed command. |
+| `DEMO_BEACON_URL` | no | Site shown in the `/admin/demo` console, e.g. Beacon's URL. |
 | `PORT` | set by host | Port the container listens on. |
+
+## Demo console (`/admin/demo`)
+
+Present everything from one browser tab. Log in, then open **Demo** in the admin nav.
+
+- **Tab 1 · Beacon demo** shows the site from `DEMO_BEACON_URL`. Run a search there. **Show survey now** opens the survey immediately, ignoring the frequency cap.
+- **Tab 2 · Score & analytics** shows live NPS, the distribution, the intent breakdown and the latest responses, refreshing every 5 seconds. New rows flash.
+- **Start demo**, then **Reset demo**, deletes the real responses received since you pressed Start. That lets you rerun the demo. Sample data is kept, and the reset only covers the last 12 hours.
+- **Load sample data** and **Remove sample data** add or remove fictional responses tagged `sample` (`responses.is_demo`). Real responses are never touched. Use **Include sample data** to show real responses only.
+- Keys **1** and **2** switch tabs. After you click inside the framed site, click the console header first, or use the tab buttons.
 
 ## Embed the widget
 

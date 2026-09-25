@@ -55,6 +55,7 @@ class ResponseFilter:
     end: date | None = None
     sort: str = "score_desc"
     group: str = "none"
+    demo: bool = True  # include sample rows
 
     @classmethod
     def from_params(cls, params: Mapping[str, str]) -> "ResponseFilter":
@@ -73,6 +74,7 @@ class ResponseFilter:
             end=_date(params.get("end")),
             sort=_choice(params.get("sort"), SORTS, "score_desc"),
             group=_choice(params.get("group"), GROUPS, "none"),
+            demo=params.get("demo") not in ("0", "false", "False"),
         )
 
     def query_items(self) -> list[tuple[str, str]]:
@@ -111,4 +113,6 @@ class ResponseFilter:
             stmt = stmt.where(r.created_at >= _start_of(self.start))
         if self.end:
             stmt = stmt.where(r.created_at < _start_of(self.end + timedelta(days=1)))
+        if not self.demo:
+            stmt = stmt.where(r.is_demo.is_(False))
         return stmt

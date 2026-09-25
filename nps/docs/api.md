@@ -35,7 +35,7 @@ The loader injects an iframe pointing at:
 ## Iframe page: `GET /embed`
 
 - Returns `404` if the survey is unknown or inactive.
-- Sends `Content-Security-Policy: frame-ancestors <survey allowed origins>`, or `'none'` if none are set.
+- Sends `Content-Security-Policy: frame-ancestors 'self' <survey allowed origins>`. Browsers check every ancestor, so `'self'` (the NPS origin) is always allowed. That lets `/admin/demo` frame a host site which frames the widget. Unknown or inactive surveys get `'none'`.
 
 The iframe talks to the loader with `postMessage`. The loader accepts only messages whose origin is the NPS origin and whose source is its own iframe.
 
@@ -44,6 +44,12 @@ The iframe talks to the loader with `postMessage`. The loader accepts only messa
 | `{type: "nps:resize", height}` | Content height changed. |
 | `{type: "nps:submitted"}` | Response saved (the loader hides the widget after 2.5 s). |
 | `{type: "nps:dismissed"}` | User closed the widget. |
+
+The host page can also receive one message from its parent:
+
+| Message | Effect |
+|---|---|
+| `{type: "nps:show", intent}` | Opens the widget with `force: true`. Accepted only when `event.origin` is the NPS origin and `event.source` is `window.parent`. The admin demo console uses this. |
 
 ## Collector: `POST /api/responses`
 

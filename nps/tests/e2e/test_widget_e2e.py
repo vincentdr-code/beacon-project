@@ -21,6 +21,7 @@ from app.db import Base, make_engine
 
 pytestmark = pytest.mark.e2e
 ROOT = Path(__file__).resolve().parents[2]
+E2E_ADMIN_PASSWORD = "e2e-only-password"  # throwaway, test server only
 
 
 def free_port() -> int:
@@ -60,11 +61,24 @@ def stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, str]]:
         'data-intent="prospect_search" async></script></body></html>',
         encoding="utf-8",
     )
+    # Like Beacon: the widget only opens when asked (data-auto="false").
+    (tmp / "manual.html").write_text(
+        "<!doctype html><html><body><h1>Manual host</h1>"
+        f'<script src="{nps_origin}/widget.js" data-survey="acme-main" '
+        'data-intent="general" data-auto="false" async></script></body></html>',
+        encoding="utf-8",
+    )
     handler = partial(SimpleHTTPRequestHandler, directory=str(tmp))
     host_server = ThreadingHTTPServer(("127.0.0.1", host_port), handler)
     threading.Thread(target=host_server.serve_forever, daemon=True).start()
 
-    env = {**os.environ, "DATABASE_URL": db_url, "ADMIN_PASSWORD": "x", "SESSION_SECRET": "x"}
+    env = {
+        **os.environ,
+        "DATABASE_URL": db_url,
+        "ADMIN_PASSWORD": E2E_ADMIN_PASSWORD,
+        "SESSION_SECRET": "e2e-session-secret",
+        "DEMO_BEACON_URL": f"{host_origin}/manual.html",
+    }
     proc = subprocess.Popen(
         [
             sys.executable,
@@ -116,3 +130,42 @@ def test_submit_from_embedded_widget(page, stack):
     page.reload()
     page.wait_for_timeout(1500)
     assert page.locator("[data-beacon-nps]").count() == 0
+
+
+def test_show_message_is_ignored_unless_it_comes_from_the_nps_parent(page, stack):
+    page.goto(stack["host"] + "/manual.html")
+    page.wait_for_function("window.BeaconNPS && window.BeaconNPS.__loaded")
+    # Same-window message (wrong source, wrong origin) must not open the widget.
+    page.evaluate("window.postMessage({type: 'nps:show', intent: 'x'}, '*')")
+    page.wait_for_timeout(800)
+    assert page.locator("[data-beacon-nps]").count() == 0
+
+
+def test_demo_console_full_path(page, stack):
+    page.goto(stack["nps"] + "/admin/demo")
+    page.get_by_label("Password").fill(E2E_ADMIN_PASSWORD)
+    page.get_by_role("button", name="Log in").click()
+    page.wait_for_url("**/admin/demo")
+
+    page.get_by_role("button", name="Start demo").click()
+    site = page.frame_locator("#site-frame")
+    site.get_by_role("heading", name="Manual host").wait_for()
+    page.wait_for_timeout(500)  # let the loader inside the host finish initialising
+    page.get_by_role("button", name="Show survey now").click()
+
+    widget = site.frame_locator('iframe[title="Feedback survey"]')
+    widget.get_by_role("button", name="7", exact=True).click()
+    widget.get_by_label("What is the main reason for your score?").fill("Demo console works")
+    widget.get_by_role("button", name="Submit").click()
+    widget.get_by_text("Thank you for your feedback.").wait_for()
+
+    # Keyboard focus is inside the host's iframe now, so use the tab rather than the "2" key.
+    page.get_by_role("tab", name="2 · Score & analytics").click()
+    row = page.locator("#responses tr", has_text="Demo console works")
+    row.wait_for(timeout=10_000)
+    assert row.locator(".badge").inner_text() == "7"
+    assert "prospect_search" in row.inner_text()  # intent sent by the console's Show button
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Reset demo").click()
+    page.locator("#demo-status", has_text="Removed 1").wait_for(timeout=10_000)
