@@ -43,6 +43,7 @@ Once it's running, these pages are available:
 | `COOKIE_SECURE` | prod: `true` | Only send the admin cookie over HTTPS. |
 | `RATE_LIMIT_PER_HOUR` | no (20) | Max responses per client IP per hour. |
 | `APP_ENV` | prod: `production` | Disables `/demo` and the seed command. |
+| `AUDIENCE_RATE_LIMIT_PER_HOUR` | no (300) | Per-IP limit while a survey's audience mode is open (a whole room shares one campus IP). |
 | `DEMO_BEACON_URL` | no | Site shown in the `/admin/demo` console, e.g. Beacon's URL. |
 | `PORT` | set by host | Port the container listens on. |
 
@@ -54,7 +55,9 @@ Present everything from one browser tab. Log in, then open **Demo** in the admin
 - **Tab 2 · Score & analytics** opens with a **key insight**: how many NPS points getting contacts is worth, NPS by search outcome, and the weekly trend. Below that are live NPS, the distribution, the intent breakdown and the latest responses, refreshing every 5 seconds. New rows flash.
 - **Start demo**, then **Reset demo**, deletes the real responses received since you pressed Start. That lets you rerun the demo. Sample data is kept, and the reset only covers the last 12 hours.
 - **Load sample data** and **Remove sample data** add or remove 160 fictional responses tagged `sample` (`responses.is_demo`). They're generated from a fixed seed, so the demo is predictable: NPS climbs from about −48 to +33 over eight weeks, and users with contacts score about 90 points higher. Load them right before presenting, because the weeks are counted back from the moment you click. Real responses are never touched. Use **Include sample data** to show real responses only.
-- Keys **1** and **2** switch tabs. After you click inside the framed site, click the console header first, or use the tab buttons.
+- **Tab 3 · Audience** shows a big QR code linking to `/s/<survey-slug>`, a phone-friendly survey page that needs no host site. It also shows the audience's NPS, vote count and newest comments live. **Open voting (2 h)** turns on audience mode: the per-IP limit rises to `AUDIENCE_RATE_LIMIT_PER_HOUR`, so a whole room on one campus IP can vote, and it closes by itself. Duplicate answers from the same phone are still rejected. Audience answers are real responses with intent `live_audience`.
+- New responses pop up as toasts, and promoters trigger confetti (skipped when reduced motion is on). **Full screen** (or **F**) is for presenting.
+- Keys **1**, **2** and **3** switch tabs. After you click inside the framed site, click the console header first, or use the tab buttons.
 
 ## Embed the widget
 

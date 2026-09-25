@@ -13,6 +13,7 @@ def test_labels_for_known_and_unknown_intents():
     assert label_for("search_with_contacts") == "Got contacts"
     assert label_for("search_no_contacts") == "Results, no contacts"
     assert label_for("search_no_results") == "No results"
+    assert label_for("live_audience") == "Live audience"
     assert label_for("signup") == "signup"
 
 

@@ -6,6 +6,7 @@
     <div class="tabs" role="tablist" aria-label="Demo views">
       <button type="button" role="tab" id="tab-site" aria-controls="panel-site" aria-selected="true">1 · Beacon demo</button>
       <button type="button" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="false">2 · Score &amp; analytics</button>
+      <button type="button" role="tab" id="tab-audience" aria-controls="panel-audience" aria-selected="false">3 · Audience</button>
     </div>
     <div class="live-nps" aria-live="polite">
       <span class="label">Live NPS</span>
@@ -27,7 +28,8 @@
     <button type="button" id="btn-start">Start demo</button>
     <button type="button" id="btn-reset" disabled>Reset demo</button>
     <span id="demo-status" class="muted" role="status"></span>
-    <span class="muted small hint">Keys 1 / 2 switch tabs (click outside the site first).</span>
+    <button type="button" id="btn-fullscreen" title="Present full screen (F)">Full screen</button>
+    <span class="muted small hint">Keys 1 / 2 / 3 switch tabs, F for full screen (click outside the site first).</span>
   </div>
 </div>
 
@@ -78,6 +80,12 @@
     </div>
   </section>
 
+  <section class="panel" aria-labelledby="markets-title">
+    <h2 id="markets-title">NPS by market</h2>
+    <div id="markets" class="diverging" role="list"></div>
+    <p class="muted small" id="markets-empty" hidden>Markets appear once 3 or more responses share one.</p>
+  </section>
+
   <section class="tiles">
     <div class="tile tile-hero"><div class="label">NPS</div><div class="value" data-stat="nps">–</div><div class="sub">−100 to +100</div></div>
     <div class="tile"><div class="label">Responses</div><div class="value" data-stat="count">0</div></div>
@@ -105,6 +113,36 @@
     <p class="muted small" id="empty-note" hidden>No responses yet. Answer the survey in tab 1, or load sample data.</p>
   </section>
 </section>
+
+<section id="panel-audience" role="tabpanel" aria-labelledby="tab-audience" class="demo-panel" hidden>
+  {% if default_survey %}
+  <div class="audience">
+    <div class="audience-qr panel">
+      <img id="audience-qr" alt="QR code that opens the survey on your phone" src="/admin/demo/qr.svg?survey={{ default_survey.id }}">
+      <p class="audience-url" id="audience-url"></p>
+    </div>
+    <div class="audience-live">
+      <p class="label">Scan to rate Beacon</p>
+      <div class="audience-stats">
+        <div><span class="big" data-aud="nps">–</span><span class="label">Audience NPS</span></div>
+        <div><span class="big" data-aud="count">0</span><span class="label">Votes</span></div>
+      </div>
+      <div class="split big-split" aria-hidden="true"><span class="bg-promoter" data-aud-bar="promoter"></span><span class="bg-passive" data-aud-bar="passive"></span><span class="bg-detractor" data-aud-bar="detractor"></span></div>
+      <ul class="audience-feed" id="audience-feed" aria-live="polite"></ul>
+      <div class="row small audience-mode">
+        <span id="audience-state" class="tag">Audience mode off</span>
+        <button type="button" id="btn-audience-on">Open voting (2 h)</button>
+        <button type="button" id="btn-audience-off">Close voting</button>
+      </div>
+      <p class="muted small">Audience mode raises the shared-IP limit so a whole room on campus Wi-Fi can vote. It closes by itself.</p>
+    </div>
+  </div>
+  {% else %}
+  <section class="panel"><p>Create a survey first.</p></section>
+  {% endif %}
+</section>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
 
 <input type="hidden" name="csrf" value="{{ csrf }}" id="demo-csrf">
 <script id="demo-config" type="application/json">{{ config | tojson }}</script>

@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     ip_hash_salt: str = "dev-salt-change-me"
     cookie_secure: bool = False
     rate_limit_per_hour: int = 20
+    # Per-IP limit while a survey is in audience mode (a whole room shares one campus IP).
+    audience_rate_limit_per_hour: int = 300
     app_env: str = "development"
     demo_beacon_url: str = ""  # site shown in /admin/demo, e.g. https://beacon.example
 

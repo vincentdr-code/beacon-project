@@ -52,6 +52,10 @@ The host page can also receive one message from its parent:
 |---|---|
 | `{type: "nps:show", intent}` | Opens the widget with `force: true`. A blank `intent` uses the host's latest `setContext`. Accepted only when `event.origin` is the NPS origin and `event.source` is `window.parent`. The admin demo console uses this. |
 
+## Standalone survey page: `GET /s/<slug>`
+
+This is a full-page survey for phones, for example opened from a QR code. It needs no host site. Query `i` sets the intent (default `live_audience`), and responses carry `meta: {"source": "qr"}`. The phone generates and remembers its own anonymous respondent ID. The page itself can't be framed.
+
 ## Collector: `POST /api/responses`
 
 This endpoint is same-origin from the iframe, so it needs no CORS. Send JSON:
@@ -84,7 +88,7 @@ These rules are enforced on the server:
 | 404 | `{"error": ...}` | Unknown or inactive survey. |
 | 409 | `{"error": ...}` | Same respondent, survey and intent within 24 h. The widget treats this as success. |
 | 422 | `{"error": ...}` | Validation failed. |
-| 429 | `{"error": ...}` | Rate limit: `RATE_LIMIT_PER_HOUR` per client IP, using the last `X-Forwarded-For` hop. |
+| 429 | `{"error": ...}` | Rate limit: `RATE_LIMIT_PER_HOUR` per client IP (using the last `X-Forwarded-For` hop), or `AUDIENCE_RATE_LIMIT_PER_HOUR` while the survey's audience mode is open. |
 
 ## NPS math
 

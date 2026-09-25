@@ -15,6 +15,7 @@
   var tabs = [
     { tab: $("tab-site"), panel: $("panel-site") },
     { tab: $("tab-stats"), panel: $("panel-stats") },
+    { tab: $("tab-audience"), panel: $("panel-audience") },
   ];
 
   function select(index) {
@@ -24,7 +25,7 @@
       // Hide with CSS rather than removing, so the Beacon iframe keeps its state.
       t.panel.hidden = !active;
     });
-    if (index === 1) refresh();
+    if (index >= 1) refresh();
   }
 
   tabs.forEach(function (t, i) {
@@ -36,7 +37,43 @@
     if (/INPUT|SELECT|TEXTAREA/.test(tag) || event.metaKey || event.ctrlKey || event.altKey) return;
     if (event.key === "1") select(0);
     if (event.key === "2") select(1);
+    if (event.key === "3") select(2);
+    if (event.key === "f" || event.key === "F") toggleFullscreen();
   });
+
+  function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen();
+    } catch (e) { /* not supported */ }
+  }
+  $("btn-fullscreen").addEventListener("click", toggleFullscreen);
+
+  // ---- presenter effects -------------------------------------------------------
+  var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function toast(text) {
+    var el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = text;
+    $("toasts").appendChild(el);
+    setTimeout(function () { el.remove(); }, 4200);
+  }
+
+  function confetti() {
+    if (reducedMotion) return;
+    var colors = ["#15803d", "#a16207", "#171717", "#b42318", "#2563eb"];
+    for (var i = 0; i < 60; i++) {
+      var piece = document.createElement("span");
+      piece.className = "confetti";
+      piece.style.left = Math.random() * 100 + "vw";
+      piece.style.background = colors[i % colors.length];
+      piece.style.animationDelay = Math.random() * 0.4 + "s";
+      piece.style.animationDuration = 1.4 + Math.random() * 1.2 + "s";
+      document.body.appendChild(piece);
+      setTimeout(function (p) { return function () { p.remove(); }; }(piece), 3200);
+    }
+  }
 
   // ---- helpers ---------------------------------------------------------------
   function fmt(value, suffix) {
@@ -155,8 +192,76 @@
     });
   }
 
+  function renderMarkets(data) {
+    var markets = $("markets");
+    markets.textContent = "";
+    (data.markets || []).forEach(function (m) {
+      var row = document.createElement("div");
+      row.className = "div-row";
+      row.setAttribute("role", "listitem");
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = m.label;
+      var small = document.createElement("small");
+      small.textContent = m.count + " responses";
+      name.appendChild(small);
+      var track = document.createElement("div");
+      track.className = "div-track";
+      var bar = document.createElement("span");
+      bar.className = "div-bar";
+      var width = Math.abs(m.nps || 0) / 2;
+      bar.style.left = ((m.nps || 0) >= 0 ? 50 : 50 - width) + "%";
+      bar.style.width = width + "%";
+      bar.style.background = npsColor(m.nps);
+      track.appendChild(bar);
+      var val = document.createElement("div");
+      val.className = "val";
+      val.textContent = signed(m.nps);
+      row.append(name, track, val);
+      markets.appendChild(row);
+    });
+    $("markets-empty").hidden = (data.markets || []).length > 0;
+  }
+
+  function renderAudienceState(data) {
+    var state = $("audience-state");
+    if (!state) return;
+    if (data.audience_url) $("audience-url").textContent = data.audience_url.replace(/^https?:\/\//, "");
+    if (data.audience_until) {
+      state.textContent = "Voting open until " + new Date(data.audience_until).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+      state.classList.add("on");
+    } else {
+      state.textContent = "Audience mode off";
+      state.classList.remove("on");
+    }
+  }
+
+  function renderAudience(data) {
+    var s = data.summary;
+    document.querySelector('[data-aud="nps"]').textContent = signed(s.nps);
+    document.querySelector('[data-aud="count"]').textContent = s.count;
+    ["promoter", "passive", "detractor"].forEach(function (k) {
+      document.querySelector('[data-aud-bar="' + k + '"]').style.width = (s[k + "_pct"] || 0) + "%";
+    });
+    var feed = $("audience-feed");
+    feed.textContent = "";
+    data.responses.slice(0, 8).forEach(function (r) {
+      var li = document.createElement("li");
+      var badge = document.createElement("span");
+      badge.className = "badge bg-" + r.category;
+      badge.textContent = r.score;
+      var text = document.createElement("span");
+      text.textContent = r.comment || "No comment";
+      if (!r.comment) text.className = "muted";
+      li.append(badge, text);
+      feed.appendChild(li);
+    });
+  }
+
   function render(data) {
     renderInsight(data);
+    renderMarkets(data);
+    renderAudienceState(data);
     var s = data.summary;
     document.querySelectorAll('[data-live="nps"], [data-stat="nps"]').forEach(function (el) {
       el.textContent = fmt(s.nps);
@@ -241,7 +346,13 @@
 
     var nextSeen = {};
     data.responses.forEach(function (r) { nextSeen[r.id] = true; });
-    if (seen && fresh.length) say("New response: score " + fresh[0].score + ".");
+    if (seen && fresh.length) {
+      say("New response: score " + fresh[0].score + ".");
+      fresh.slice(0, 3).forEach(function (r) {
+        toast("New " + r.score + " · " + (r.label || r.intent));
+      });
+      if (fresh.some(function (r) { return r.score >= 9; })) confetti();
+    }
     seen = nextSeen;
     $("updated-at").textContent = "Updated " + new Date().toLocaleTimeString();
   }
@@ -263,6 +374,27 @@
       })
       .then(render)
       .catch(function () { /* keep the last good numbers on screen */ });
+
+    if ($("audience-feed")) {
+      var audience = new URLSearchParams({ survey: surveySelect.value, intent: "live_audience", sort: "newest" });
+      fetch("/admin/demo/data?" + audience.toString(), { credentials: "same-origin" })
+        .then(function (r) { return r.ok && !r.redirected ? r.json() : Promise.reject(); })
+        .then(renderAudience)
+        .catch(function () { /* keep last */ });
+    }
+  }
+
+  function setAudience(hours) {
+    post("/admin/demo/audience", { hours: String(hours) })
+      .then(function (data) {
+        renderAudienceState({ audience_until: data.audience_until });
+        say(data.audience_until ? "Voting is open." : "Voting closed.");
+      })
+      .catch(function (e) { say(e.message); });
+  }
+  if ($("btn-audience-on")) {
+    $("btn-audience-on").addEventListener("click", function () { setAudience(2); });
+    $("btn-audience-off").addEventListener("click", function () { setAudience(0); });
   }
 
   // ---- demo actions ----------------------------------------------------------
@@ -322,7 +454,11 @@
     }).catch(function (e) { say(e.message); });
   });
 
-  if (surveySelect) surveySelect.addEventListener("change", function () { seen = null; refresh(); });
+  if (surveySelect) surveySelect.addEventListener("change", function () {
+    seen = null;
+    if ($("audience-qr")) $("audience-qr").src = "/admin/demo/qr.svg?survey=" + encodeURIComponent(surveySelect.value);
+    refresh();
+  });
   $("opt-demo").addEventListener("change", refresh);
   $("opt-sort").addEventListener("change", refresh);
 

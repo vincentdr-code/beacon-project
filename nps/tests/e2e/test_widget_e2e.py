@@ -174,3 +174,34 @@ def test_demo_console_full_path(page, stack):
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Reset demo").click()
     page.locator("#demo-status", has_text="Removed 1").wait_for(timeout=10_000)
+
+
+def test_audience_vote_from_a_phone_reaches_tab_3(browser, stack):
+    # The presenter's screen.
+    console = browser.new_page(viewport={"width": 1400, "height": 900})
+    console.goto(stack["nps"] + "/admin/demo")
+    console.get_by_label("Password").fill(E2E_ADMIN_PASSWORD)
+    console.get_by_role("button", name="Log in").click()
+    console.wait_for_url("**/admin/demo")
+    console.get_by_role("tab", name="3 · Audience").click()
+    console.get_by_role("button", name="Open voting (2 h)").click()
+    console.locator("#audience-state", has_text="Voting open").wait_for()
+    console.wait_for_function(
+        "() => { const i = document.getElementById('audience-qr');"
+        " return i.complete && i.naturalWidth > 0; }"
+    )
+    assert console.locator("#audience-url").inner_text().endswith("/s/acme-main")
+
+    # A student's phone.
+    phone = browser.new_page(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
+    phone.goto(stack["nps"] + "/s/acme-main")
+    phone.get_by_role("button", name="10", exact=True).tap()
+    phone.get_by_label("What is the main reason for your score?").fill("Loved the live demo")
+    phone.get_by_role("button", name="Submit").tap()
+    phone.get_by_text("Thank you for your feedback.").wait_for()
+
+    console.locator("#audience-feed li", has_text="Loved the live demo").wait_for(timeout=10_000)
+    assert console.locator('[data-aud="count"]').inner_text() == "1"
+    assert console.locator('[data-aud="nps"]').inner_text() == "+100"
+    console.close()
+    phone.close()

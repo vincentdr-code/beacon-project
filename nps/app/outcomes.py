@@ -9,6 +9,7 @@ LABELS = {
     "search_with_contacts": "Got contacts",
     "search_no_contacts": "Results, no contacts",
     "search_no_results": "No results",
+    "live_audience": "Live audience",
 }
 QUERY_PREVIEW = 90
 MIN_HEADLINE_RESPONSES = 3

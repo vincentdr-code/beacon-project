@@ -57,6 +57,8 @@ class Survey(Base):
     allowed_origins: Mapped[list[str]] = mapped_column(JSON, default=list)
     question: Mapped[str] = mapped_column(String(300), default=DEFAULT_QUESTION)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # While in the future, a live audience can vote from one shared IP (see config).
+    audience_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=now_utc, onupdate=now_utc
