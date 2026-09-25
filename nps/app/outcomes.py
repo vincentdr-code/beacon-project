@@ -14,6 +14,25 @@ QUERY_PREVIEW = 90
 MIN_HEADLINE_RESPONSES = 3
 
 
+ACRONYMS = {"ai", "hvac", "it", "mep", "saas"}
+MARKET_OVERRIDES = {"aerospace_defense": "Aerospace & defense"}
+
+
+def humanize(value: str) -> str:
+    """Readable market labels: healthcare_it -> Healthcare IT. Already-formatted text is kept."""
+    key = value.strip()
+    if key.lower() in MARKET_OVERRIDES:
+        return MARKET_OVERRIDES[key.lower()]
+    if key != key.lower():
+        return key  # already has capitals, e.g. "Washington, DC"
+    words = [
+        w.upper() if w in ACRONYMS else "&" if w == "and" else w
+        for w in key.replace("_", " ").split()
+    ]
+    text = " ".join(words)
+    return text[:1].upper() + text[1:]
+
+
 def label_for(intent: str) -> str:
     return LABELS.get(intent, intent)
 
@@ -37,10 +56,12 @@ def outcome_line(meta: Mapping[str, Any] | None) -> str:
     with_contacts = _count(meta.get("with_contacts"))
     if with_contacts is not None and results != 0:
         parts.append(f"{with_contacts} with contacts")
-    for key in ("industry", "location"):
-        value = _text(meta.get(key))
-        if value:
-            parts.append(value)
+    industry = _text(meta.get("industry"))
+    if industry:
+        parts.append(humanize(industry))
+    location = _text(meta.get("location"))
+    if location:
+        parts.append(location)
     query = _text(meta.get("query"))
     if query:
         preview = query if len(query) <= QUERY_PREVIEW else query[: QUERY_PREVIEW - 1] + "…"
