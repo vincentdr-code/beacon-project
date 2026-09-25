@@ -64,6 +64,9 @@ def stack(tmp_path_factory: pytest.TempPathFactory) -> Iterator[dict[str, str]]:
     # Like Beacon: the widget only opens when asked (data-auto="false").
     (tmp / "manual.html").write_text(
         "<!doctype html><html><body><h1>Manual host</h1>"
+        # Reported before the loader arrives, so this also exercises the call queue.
+        "<script>window.BeaconNPS = {q: [['setContext', {intent: 'search_no_contacts', "
+        "meta: {results: 3, with_contacts: 0, query: 'Test market'}}]]};</script>"
         f'<script src="{nps_origin}/widget.js" data-survey="acme-main" '
         'data-intent="general" data-auto="false" async></script></body></html>',
         encoding="utf-8",
@@ -164,7 +167,9 @@ def test_demo_console_full_path(page, stack):
     row = page.locator("#responses tr", has_text="Demo console works")
     row.wait_for(timeout=10_000)
     assert row.locator(".badge").inner_text() == "7"
-    assert "prospect_search" in row.inner_text()  # intent sent by the console's Show button
+    # Blank intent in the console: the host's reported search outcome is used.
+    assert "Results, no contacts" in page.locator("#breakdown").inner_text()
+    assert "3 results · 0 with contacts" in row.inner_text()
 
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_role("button", name="Reset demo").click()

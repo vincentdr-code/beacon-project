@@ -147,3 +147,26 @@ details.group[open] > summary::before { content: "▾ "; }
 .flash { animation: flash 2.5s ease-out; }
 @keyframes flash { from { background: #fef3c7; } to { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; background: #fef3c7; } }
+
+/* insight panel */
+.insight { padding: 24px; }
+.insight .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.insight-headline { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 4vw, 44px); line-height: 1.1; margin: 6px 0 4px; }
+.insight-headline strong { font-weight: 400; color: var(--promoter); }
+.insight h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin: 18px 0 10px; }
+.diverging { display: grid; gap: 12px; }
+.div-row { display: grid; grid-template-columns: minmax(110px, 150px) 1fr 52px; gap: 10px; align-items: center; }
+.div-row .name { font-weight: 500; font-size: 14px; }
+.div-row .name small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; }
+.div-track { position: relative; height: 22px; background: var(--soft); border-radius: 6px; }
+.div-track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); }
+.div-bar { position: absolute; top: 0; bottom: 0; border-radius: 4px; transition: all 0.5s ease; }
+.div-row .val { font-family: var(--serif); font-size: 24px; text-align: right; }
+.trend { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; height: 170px; }
+.trend .wk { display: grid; grid-template-rows: 18px 1fr 1fr 16px; align-items: stretch; text-align: center; font-size: 12px; }
+.trend .up { display: flex; align-items: flex-end; border-bottom: 1px solid var(--muted); }
+.trend .down { display: flex; align-items: flex-start; }
+.trend .bar { width: 100%; border-radius: 4px; transition: height 0.5s ease; }
+.trend .v { font-weight: 600; }
+.trend .d { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .div-bar, .trend .bar { transition: none; } }

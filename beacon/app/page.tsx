@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { searchOutcome } from "@/lib/nps-context";
 import type { Contact, ProspectResponse, ProspectResult } from "@/types";
+
+const NPS_DELAY_MS = 8000;
 
 export default function Home() {
   const [prompt, setPrompt] = useState("");
   const [loading, setLoading] = useState(false);
   const [response, setResponse] = useState<ProspectResponse | null>(null);
+  const npsTimer = useRef<number | null>(null);
 
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -14,6 +18,9 @@ export default function Home() {
 
     setLoading(true);
     setResponse(null);
+    // A newer search replaces any survey still waiting from an earlier one.
+    if (npsTimer.current !== null) window.clearTimeout(npsTimer.current);
+    npsTimer.current = null;
 
     try {
       const res = await fetch("/api/prospect", {
@@ -23,9 +30,11 @@ export default function Home() {
       });
       const data: ProspectResponse = await res.json();
       setResponse(data);
-      if (data.results.length > 0) {
-        // Ask for NPS once the user has had a moment with their results.
-        window.setTimeout(() => window.BeaconNPS?.show({ intent: "prospect_search" }), 8000);
+      // Tell the NPS widget what this search returned, then ask once they've seen it.
+      const context = searchOutcome(data, prompt);
+      if (context) {
+        window.BeaconNPS?.setContext?.(context); // ?. : an older cached widget may lack it
+        npsTimer.current = window.setTimeout(() => window.BeaconNPS?.show(), NPS_DELAY_MS);
       }
     } catch {
       setResponse({ results: [], error: "Network error — please try again." });

@@ -1,6 +1,7 @@
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
@@ -43,6 +44,35 @@ def filtered_responses(
     if limit:
         stmt = stmt.limit(limit)
     return list(db.scalars(stmt).all())
+
+
+def weekly_trend(
+    db: Session, rf: ResponseFilter, *, weeks: int = 8, now: datetime | None = None
+) -> list[dict[str, Any]]:
+    """NPS per 7-day window, oldest first, ending now. Empty weeks have nps None."""
+    now = now or datetime.now(UTC)
+    start = now - timedelta(weeks=weeks)
+    stmt = rf.apply(select(models.Response.created_at, models.Response.score), now=now).where(
+        models.Response.created_at >= start
+    )
+    buckets: list[list[int]] = [[] for _ in range(weeks)]
+    for created_at, score in db.execute(stmt):
+        created = created_at if created_at.tzinfo else created_at.replace(tzinfo=UTC)
+        index = int((created - start) / timedelta(weeks=1))
+        if 0 <= index < weeks:
+            buckets[index].append(score)
+    trend = []
+    for i, scores in enumerate(buckets):
+        summary = summarize(scores)
+        trend.append(
+            {
+                "week_start": (start + timedelta(weeks=i)).date().isoformat(),
+                "week_end": (start + timedelta(weeks=i + 1)).date().isoformat(),
+                "count": summary.count,
+                "nps": summary.nps,
+            }
+        )
+    return trend
 
 
 def filtered_scores(db: Session, rf: ResponseFilter, *, now: datetime | None = None) -> list[int]:

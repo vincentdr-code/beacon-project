@@ -51,9 +51,9 @@ Once it's running, these pages are available:
 Present everything from one browser tab. Log in, then open **Demo** in the admin nav.
 
 - **Tab 1 · Beacon demo** shows the site from `DEMO_BEACON_URL`. Run a search there. **Show survey now** opens the survey immediately, ignoring the frequency cap.
-- **Tab 2 · Score & analytics** shows live NPS, the distribution, the intent breakdown and the latest responses, refreshing every 5 seconds. New rows flash.
+- **Tab 2 · Score & analytics** opens with a **key insight**: how many NPS points getting contacts is worth, NPS by search outcome, and the weekly trend. Below that are live NPS, the distribution, the intent breakdown and the latest responses, refreshing every 5 seconds. New rows flash.
 - **Start demo**, then **Reset demo**, deletes the real responses received since you pressed Start. That lets you rerun the demo. Sample data is kept, and the reset only covers the last 12 hours.
-- **Load sample data** and **Remove sample data** add or remove fictional responses tagged `sample` (`responses.is_demo`). Real responses are never touched. Use **Include sample data** to show real responses only.
+- **Load sample data** and **Remove sample data** add or remove 160 fictional responses tagged `sample` (`responses.is_demo`). They're generated from a fixed seed, so the demo is predictable: NPS climbs from about −48 to +33 over eight weeks, and users with contacts score about 90 points higher. Load them right before presenting, because the weeks are counted back from the moment you click. Real responses are never touched. Use **Include sample data** to show real responses only.
 - Keys **1** and **2** switch tabs. After you click inside the framed site, click the console header first, or use the tab buttons.
 
 ## Embed the widget

@@ -32,4 +32,6 @@ export interface ProspectResult {
 export interface ProspectResponse {
   results: ProspectResult[];
   error?: string | null;
+  /** What Claude parsed from the query; used to give NPS responses market context. */
+  filters?: { industry?: string; location?: string };
 }

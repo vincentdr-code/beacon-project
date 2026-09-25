@@ -7,6 +7,8 @@ interface BeaconNPSApi {
     force?: boolean;
   }): void;
   hide(): void;
+  /** Remember what the user just experienced; later show() calls use it by default. */
+  setContext(context: { intent?: string; meta?: Record<string, unknown> }): void;
 }
 
 interface Window {

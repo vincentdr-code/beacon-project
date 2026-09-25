@@ -22,7 +22,7 @@
         {% endfor %}
       </select>
     </label>
-    <label class="inline-field">Intent <input id="demo-intent" value="prospect_search" size="14"></label>
+    <label class="inline-field">Intent <input id="demo-intent" value="" size="16" placeholder="Beacon's last search" title="Leave blank to use what Beacon's last search returned"></label>
     <button type="button" id="btn-show" {% if not beacon_url %}disabled{% endif %}>Show survey now</button>
     <button type="button" id="btn-start">Start demo</button>
     <button type="button" id="btn-reset" disabled>Reset demo</button>
@@ -61,6 +61,22 @@
     <button type="button" id="btn-sample-remove">Remove sample data</button>
     <span class="muted" id="updated-at"></span>
   </div>
+
+  <section class="panel insight" aria-labelledby="headline">
+    <div class="label">Key insight</div>
+    <h2 id="headline" class="insight-headline">Collecting responses…</h2>
+    <p class="muted small" id="headline-basis">Needs at least 3 responses with contacts and 3 without.</p>
+    <div class="grid-2 insight-charts">
+      <div>
+        <h3>NPS by search outcome</h3>
+        <div id="outcomes" class="diverging" role="list"></div>
+      </div>
+      <div>
+        <h3>Weekly NPS · last 8 weeks</h3>
+        <div id="trend" class="trend" role="list"></div>
+      </div>
+    </div>
+  </section>
 
   <section class="tiles">
     <div class="tile tile-hero"><div class="label">NPS</div><div class="value" data-stat="nps">–</div><div class="sub">−100 to +100</div></div>

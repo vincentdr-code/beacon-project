@@ -4,6 +4,7 @@ from pathlib import Path
 from fastapi.templating import Jinja2Templates
 
 from app.nps import classify
+from app.outcomes import label_for, outcome_line
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = PACKAGE_DIR / "static"
@@ -35,3 +36,5 @@ def fmt_number(value: float | int | None, suffix: str = "") -> str:
 templates.env.filters["dt"] = fmt_datetime
 templates.env.filters["num"] = fmt_number
 templates.env.globals["classify"] = classify
+templates.env.filters["outcome"] = outcome_line
+templates.env.filters["intent_label"] = label_for

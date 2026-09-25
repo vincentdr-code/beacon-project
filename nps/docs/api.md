@@ -19,6 +19,7 @@ It exposes this JavaScript API:
   - `meta` is a small object (at most 2 KB as JSON) stored with the response.
   - `force` ignores the frequency cap.
 - `window.BeaconNPS.hide()`
+- `window.BeaconNPS.setContext({ intent?, meta? })` records what the user just experienced. Later `show()` calls use it unless they pass their own `intent` or `meta`. It can be queued like `show`. Beacon calls it after every successful search with an outcome intent (`search_with_contacts`, `search_no_contacts` or `search_no_results`) and metadata `{results, with_contacts, contact_coverage, query, industry?, location?}`.
 - Calls made before the script loads can be queued with `window.BeaconNPS = { q: [["show", {...}]] }`.
 
 The loader stores these `localStorage` keys on the host origin:
@@ -49,7 +50,7 @@ The host page can also receive one message from its parent:
 
 | Message | Effect |
 |---|---|
-| `{type: "nps:show", intent}` | Opens the widget with `force: true`. Accepted only when `event.origin` is the NPS origin and `event.source` is `window.parent`. The admin demo console uses this. |
+| `{type: "nps:show", intent}` | Opens the widget with `force: true`. A blank `intent` uses the host's latest `setContext`. Accepted only when `event.origin` is the NPS origin and `event.source` is `window.parent`. The admin demo console uses this. |
 
 ## Collector: `POST /api/responses`
 
