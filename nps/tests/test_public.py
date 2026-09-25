@@ -38,7 +38,7 @@ def test_embed_sets_frame_ancestors_from_survey(client, survey):
         "/embed", params={"survey": "acme-main", "intent": "signup", "rid": "resp_12345"}
     )
     assert r.status_code == 200
-    assert r.headers["content-security-policy"] == f"frame-ancestors {HOST_ORIGIN}"
+    assert r.headers["content-security-policy"] == f"frame-ancestors 'self' {HOST_ORIGIN}"
     assert survey.question in r.text
 
 

@@ -20,6 +20,7 @@ COLUMNS = [
     "page_url",
     "referrer",
     "metadata",
+    "is_sample",
 ]
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
@@ -48,6 +49,7 @@ def rows_to_csv(rows: Iterable[models.Response]) -> str:
             r.page_url or "",
             r.referrer or "",
             json.dumps(r.meta) if r.meta else "",
+            "yes" if r.is_demo else "",
         ]
         writer.writerow([safe_cell(v) for v in values])
     return out.getvalue()

@@ -149,6 +149,20 @@
       } catch (e) { /* never break the host page */ }
     });
 
+    // The NPS admin demo console frames the host site and can ask it to show the survey.
+    // Accepted only from the NPS origin, and only from the window directly framing this page.
+    window.addEventListener("message", function (event) {
+      try {
+        var data = event.data || {};
+        if (data.type !== "nps:show") return;
+        if (event.origin !== origin || window.parent === window || event.source !== window.parent) {
+          return;
+        }
+        hide();
+        show({ intent: typeof data.intent === "string" ? data.intent : undefined, force: true });
+      } catch (e) { /* ignore */ }
+    });
+
     window.addEventListener("resize", function () {
       try { place(); } catch (e) { /* ignore */ }
     });

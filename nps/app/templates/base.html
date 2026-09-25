@@ -16,6 +16,7 @@
     <a class="brand" href="/analytics">Beacon <em>NPS</em></a>
     <nav>
       <a href="/analytics" {% if nav == 'analytics' %}aria-current="page"{% endif %}>Analytics</a>
+      <a href="/admin/demo" {% if nav == 'demo' %}aria-current="page"{% endif %}>Demo</a>
       <a href="/admin/surveys" {% if nav == 'surveys' %}aria-current="page"{% endif %}>Surveys</a>
       <a href="/admin/customers" {% if nav == 'customers' %}aria-current="page"{% endif %}>Customers</a>
       <form method="post" action="/admin/logout" class="inline">

@@ -25,5 +25,10 @@ def is_valid_origin(origin: str) -> bool:
 
 
 def frame_ancestors(origins: Iterable[str]) -> str:
+    """CSP frame-ancestors for the widget iframe.
+
+    Browsers check every ancestor, so 'self' is always included: it lets the admin demo
+    console (on this origin) frame a host site that in turn frames the widget.
+    """
     valid = [o for o in origins if is_valid_origin(o)]
-    return " ".join(valid) if valid else "'none'"
+    return " ".join(["'self'", *valid])
