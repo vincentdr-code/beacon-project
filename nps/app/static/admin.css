@@ -170,3 +170,33 @@ details.group[open] > summary::before { content: "▾ "; }
 .trend .v { font-weight: 600; }
 .trend .d { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .div-bar, .trend .bar { transition: none; } }
+
+/* audience tab */
+.audience { display: grid; grid-template-columns: minmax(280px, 460px) 1fr; gap: 24px; align-items: start; }
+.audience-qr { text-align: center; }
+.audience-qr img { width: 100%; max-width: 420px; height: auto; image-rendering: pixelated; }
+.audience-url { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 15px; word-break: break-all; margin: 8px 0 0; }
+.audience-live .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.audience-live > .label { font-family: var(--serif); font-size: 40px; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 0 0 12px; }
+.audience-stats { display: flex; gap: 48px; }
+.audience-stats div { display: grid; }
+.audience-stats .big { font-family: var(--serif); font-size: 96px; line-height: 1; }
+.big-split { height: 14px; margin: 16px 0; }
+.audience-feed { list-style: none; padding: 0; margin: 0 0 16px; display: grid; gap: 8px; max-height: 320px; overflow: auto; }
+.audience-feed li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+.audience-mode { margin-bottom: 6px; }
+.tag.on { background: var(--promoter); color: #fff; }
+@media (max-width: 860px) { .audience { grid-template-columns: 1fr; } .audience-stats .big { font-size: 64px; } }
+
+/* toasts + confetti */
+.toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 50; }
+.toast { background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 14px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,0.2); animation: toast-in 0.3s ease-out, toast-out 0.4s ease-in 3.6s forwards; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(10px); } }
+.confetti { position: fixed; top: -12px; width: 8px; height: 14px; border-radius: 2px; z-index: 60; pointer-events: none; animation: confetti-fall 1.8s ease-in forwards; }
+@keyframes confetti-fall { to { transform: translateY(105vh) rotate(720deg); opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation: none; } .confetti { display: none; } }
+
+/* full-screen presenting */
+:fullscreen body, body:fullscreen { overflow: auto; }
+:fullscreen .wrap { max-width: none; padding: 24px 40px; }

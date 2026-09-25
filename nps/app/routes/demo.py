@@ -1,9 +1,11 @@
 """Admin demo console: present the host site and live NPS results from one tab."""
 
+import io
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from urllib.parse import urlsplit
 
+import segno
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 from sqlalchemy import delete, select
@@ -17,7 +19,14 @@ from app.deps import get_app_settings, get_db
 from app.filters import ResponseFilter
 from app.nps import classify, distribution, summarize
 from app.outcomes import contact_headline, label_for, outcome_line
-from app.queries import filtered_responses, filtered_scores, intent_breakdown, weekly_trend
+from app.queries import (
+    filtered_responses,
+    filtered_scores,
+    intent_breakdown,
+    market_breakdown,
+    weekly_trend,
+)
+from app.routes.public import as_utc
 from app.security import is_valid_origin
 from app.templating import fmt_iso, templates
 
@@ -25,6 +34,7 @@ router = APIRouter(prefix="/admin/demo")
 
 LATEST_LIMIT = 50
 MAX_RESET_WINDOW = timedelta(hours=12)
+MAX_AUDIENCE_HOURS = 6
 PREFERRED_SURVEY = "beacon-main"
 
 
@@ -87,8 +97,13 @@ def demo_data(
     scores = filtered_scores(db, rf)
     rows = filtered_responses(db, rf, limit=LATEST_LIMIT)
     breakdown = intent_breakdown(db, rf)
+    survey = db.get(models.Survey, rf.survey) if rf.survey else None
+    until = as_utc(survey.audience_until) if survey else None
     return JSONResponse(
         {
+            "audience_until": until.isoformat() if until and until > datetime.now(UTC) else None,
+            "audience_url": _audience_url(request, survey) if survey else None,
+            "markets": market_breakdown(db, rf),
             "summary": asdict(summarize(scores)),
             "distribution": distribution(scores),
             "breakdown": [
@@ -115,6 +130,51 @@ def demo_data(
         },
         headers={"Cache-Control": "no-store"},
     )
+
+
+def _audience_url(request: Request, survey: models.Survey) -> str:
+    return f"{str(request.base_url).rstrip('/')}/s/{survey.slug}"
+
+
+@router.get("/qr.svg")
+def audience_qr(
+    request: Request,
+    survey: str = "",
+    db: Session = Depends(get_db),
+    _session: AdminSession = Depends(require_admin),
+) -> Response:
+    target = _survey_or_404(db, survey)
+    qr = segno.make(_audience_url(request, target), error="m")
+    # A full SVG document (with xmlns) so it renders in an <img>; svg_inline() is HTML-only.
+    buffer = io.BytesIO()
+    qr.save(buffer, kind="svg", scale=10, border=2, dark="#171717", light="#ffffff", xmldecl=False)
+    return Response(
+        buffer.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "no-store"}
+    )
+
+
+@router.post("/audience")
+def set_audience_mode(
+    request: Request,
+    csrf: str = Form(""),
+    survey: str = Form(""),
+    hours: str = Form("0"),
+    db: Session = Depends(get_db),
+    session: AdminSession = Depends(require_admin),
+) -> JSONResponse:
+    """Open (hours > 0) or close (hours = 0) the live-audience window for a survey."""
+    check_csrf(request, session, csrf)
+    target = _survey_or_404(db, survey)
+    try:
+        span = float(hours)
+    except ValueError:
+        raise HTTPException(400, "hours must be a number") from None
+    if not 0 <= span <= MAX_AUDIENCE_HOURS:
+        raise HTTPException(400, f"hours must be between 0 and {MAX_AUDIENCE_HOURS}")
+    target.audience_until = datetime.now(UTC) + timedelta(hours=span) if span else None
+    db.commit()
+    until = as_utc(target.audience_until)
+    return JSONResponse({"audience_until": until.isoformat() if until else None})
 
 
 @router.post("/sample")

@@ -14,6 +14,24 @@
   var submit = document.querySelector(".submit");
   var selected = null;
 
+  // Standalone page (/s/<slug>): no host loader, so remember an anonymous id on this device.
+  if (!config.respondentId) {
+    var key = "bnps:rid";
+    try { config.respondentId = localStorage.getItem(key) || ""; } catch (e) { /* private mode */ }
+    if (!config.respondentId) {
+      var bytes = new Uint8Array(12);
+      if (window.crypto && window.crypto.getRandomValues) {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      config.respondentId = "r_" + Array.prototype.map.call(bytes, function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+      try { localStorage.setItem(key, config.respondentId); } catch (e) { /* ignore */ }
+    }
+  }
+
   function post(type, extra) {
     var message = Object.assign({ type: type }, extra || {});
     // Only non-sensitive UI events are sent; the loader checks our origin.
@@ -49,9 +67,10 @@
     counter.textContent = left < 200 ? left + " characters left" : "";
   });
 
-  document.querySelector('[data-action="dismiss"]').addEventListener("click", function () {
-    post("nps:dismissed");
-  });
+  var dismiss = document.querySelector('[data-action="dismiss"]');
+  if (dismiss) {
+    dismiss.addEventListener("click", function () { post("nps:dismissed"); });
+  }
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") post("nps:dismissed");
@@ -72,12 +91,12 @@
     submit.disabled = true;
     submit.textContent = "Sending…";
 
-    var metadata = null;
+    var metadata = config.meta || null;
     try {
       var meta = new URLSearchParams(location.search).get("meta");
-      metadata = meta ? JSON.parse(meta) : null;
+      if (meta) metadata = JSON.parse(meta);
     } catch (e) {
-      metadata = null;
+      /* keep config.meta */
     }
 
     fetch("/api/responses", {

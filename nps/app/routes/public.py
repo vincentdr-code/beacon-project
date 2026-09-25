@@ -30,6 +30,18 @@ def find_active_survey(db: Session, slug: str) -> models.Survey | None:
     )
 
 
+def as_utc(value: datetime | None) -> datetime | None:
+    # SQLite returns naive datetimes; everything is stored in UTC.
+    if value is None:
+        return None
+    return value if value.tzinfo else value.replace(tzinfo=UTC)
+
+
+def audience_mode_on(survey: models.Survey, now: datetime) -> bool:
+    until = as_utc(survey.audience_until)
+    return until is not None and until > now
+
+
 def client_ip(request: Request) -> str:
     # Behind Railway's proxy the real client is the last hop the proxy appended;
     # earlier hops are client-controlled and cannot be trusted.
@@ -99,6 +111,31 @@ def embed(
     return response
 
 
+@router.get("/s/{slug}", response_class=HTMLResponse)
+def standalone_survey(
+    request: Request, slug: str, i: str = "live_audience", db: Session = Depends(get_db)
+) -> Response:
+    """Full-page survey for phones (e.g. a QR code in a presentation). No host site needed."""
+    found = find_active_survey(db, slug)
+    if found is None:
+        return HTMLResponse("Survey not found", status_code=404)
+    config = {
+        "survey": found.slug,
+        "intent": i,
+        "respondentId": "",  # generated and remembered on the phone by embed.js
+        "externalUserId": None,
+        "pageUrl": str(request.url.replace(query="")),
+        "referrer": None,
+        "meta": {"source": "qr"},
+        "standalone": True,
+    }
+    return templates.TemplateResponse(
+        request,
+        "embed.html",
+        {"question": found.question, "config": config, "standalone": True},
+    )
+
+
 @router.get("/demo", response_class=HTMLResponse, include_in_schema=False)
 def demo(
     request: Request,
@@ -142,7 +179,12 @@ def create_response(
         .select_from(models.Response)
         .where(models.Response.ip_hash == ip_hash, models.Response.created_at > now - RATE_WINDOW)
     )
-    if (recent_from_ip or 0) >= settings.rate_limit_per_hour:
+    limit = (
+        settings.audience_rate_limit_per_hour
+        if audience_mode_on(found, now)
+        else settings.rate_limit_per_hour
+    )
+    if (recent_from_ip or 0) >= limit:
         return error(429, "Too many responses, please try again later")
 
     duplicate = db.scalar(

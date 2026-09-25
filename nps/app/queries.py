@@ -75,6 +75,32 @@ def weekly_trend(
     return trend
 
 
+def market_breakdown(
+    db: Session,
+    rf: ResponseFilter,
+    *,
+    limit: int = 6,
+    min_count: int = 3,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """NPS per market (response meta 'industry', humanized), biggest first."""
+    from app.outcomes import humanize  # local import: outcomes imports nps, keep queries light
+
+    stmt = rf.apply(select(models.Response.meta, models.Response.score), now=now)
+    by_market: dict[str, list[int]] = defaultdict(list)
+    for meta, score in db.execute(stmt):
+        industry = meta.get("industry") if isinstance(meta, dict) else None
+        if isinstance(industry, str) and industry.strip():
+            by_market[humanize(industry)].append(score)
+    rows: list[dict[str, Any]] = []
+    for label, scores in by_market.items():
+        s = summarize(scores)
+        if s.count >= min_count:
+            rows.append({"label": label, "count": s.count, "nps": s.nps, "average": s.average})
+    rows.sort(key=lambda r: (-r["count"], r["label"]))
+    return rows[:limit]
+
+
 def filtered_scores(db: Session, rf: ResponseFilter, *, now: datetime | None = None) -> list[int]:
     return list(db.scalars(rf.apply(select(models.Response.score), now=now)).all())
 
