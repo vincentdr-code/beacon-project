@@ -44,6 +44,8 @@ jobs:
       - run: pytest
       - run: python -m playwright install --with-deps chromium
       - run: pytest -m e2e
+      - name: Docker image builds
+        run: docker build -t beacon-nps:ci .
 
   beacon:
     needs: changes

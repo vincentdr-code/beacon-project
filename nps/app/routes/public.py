@@ -87,6 +87,30 @@ def embed(
     return response
 
 
+@router.get("/demo", response_class=HTMLResponse, include_in_schema=False)
+def demo(
+    request: Request,
+    survey: str = "",
+    intent: str = "general",
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+) -> Response:
+    if settings.app_env == "production":
+        return HTMLResponse("Not found", status_code=404)
+    surveys = db.scalars(select(models.Survey).where(models.Survey.active.is_(True))).all()
+    chosen = survey or (surveys[0].slug if surveys else "")
+    return templates.TemplateResponse(
+        request,
+        "demo.html",
+        {
+            "surveys": surveys,
+            "survey": chosen,
+            "intent": intent,
+            "base_url": str(request.base_url).rstrip("/"),
+        },
+    )
+
+
 @router.post("/api/responses", status_code=201)
 def create_response(
     body: ResponseIn,

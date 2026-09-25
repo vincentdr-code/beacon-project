@@ -1,0 +1,87 @@
+# Beacon NPS: widget and API contract
+
+This document is enough to re-implement the widget or the service, for example on Replit, without reading the code.
+
+## Loader script: `GET /widget.js`
+
+These attributes go on the `<script>` tag:
+
+| Attribute | Required | Meaning |
+|---|---|---|
+| `data-survey` | yes | Survey slug. |
+| `data-intent` | no (`general`) | Default intent. Must match `[a-z0-9_-]{1,64}`. |
+| `data-user-id` | no | The host's own user id, stored as `external_user_id`. |
+| `data-auto` | no (`true`) | Set to `false` to show the widget only when `BeaconNPS.show()` is called. |
+
+It exposes this JavaScript API:
+
+- `window.BeaconNPS.show({ intent?, meta?, userId?, force? })`
+  - `meta` is a small object (at most 2 KB as JSON) stored with the response.
+  - `force` ignores the frequency cap.
+- `window.BeaconNPS.hide()`
+- Calls made before the script loads can be queued with `window.BeaconNPS = { q: [["show", {...}]] }`.
+
+The loader stores these `localStorage` keys on the host origin:
+
+- `bnps:rid`: anonymous respondent id.
+- `bnps:done:<survey>` and `bnps:dismiss:<survey>`: timestamps used for the 30-day and 7-day caps.
+
+The loader injects an iframe pointing at:
+
+```
+/embed?survey=<slug>&intent=<intent>&rid=<respondent id>&uid=<user id>&page=<location.href>&ref=<document.referrer>[&meta=<json>]
+```
+
+## Iframe page: `GET /embed`
+
+- Returns `404` if the survey is unknown or inactive.
+- Sends `Content-Security-Policy: frame-ancestors <survey allowed origins>`, or `'none'` if none are set.
+
+The iframe talks to the loader with `postMessage`. The loader accepts only messages whose origin is the NPS origin and whose source is its own iframe.
+
+| Message | When |
+|---|---|
+| `{type: "nps:resize", height}` | Content height changed. |
+| `{type: "nps:submitted"}` | Response saved (the loader hides the widget after 2.5 s). |
+| `{type: "nps:dismissed"}` | User closed the widget. |
+
+## Collector: `POST /api/responses`
+
+This endpoint is same-origin from the iframe, so it needs no CORS. Send JSON:
+
+```json
+{
+  "survey": "beacon-main",
+  "intent": "prospect_search",
+  "score": 9,
+  "comment": "Found two good leads",
+  "respondentId": "r_4f9c0a1b2c3d4e5f60718293",
+  "externalUserId": null,
+  "pageUrl": "https://beacon.example/results?q=hvac",
+  "referrer": null,
+  "metadata": {"plan": "free"}
+}
+```
+
+These rules are enforced on the server:
+
+- `score` must be an integer from 0 to 10. Strings and floats are rejected.
+- `comment` is trimmed and at most 1000 characters.
+- `respondentId` matches `[A-Za-z0-9_-]{8,64}`.
+- Query strings and fragments are stripped from `pageUrl` and `referrer`.
+- The customer is derived from the survey. Any `customerId` in the body is ignored.
+
+| Status | Body | Meaning |
+|---|---|---|
+| 201 | `{"id": "<uuid>"}` | Stored. |
+| 404 | `{"error": ...}` | Unknown or inactive survey. |
+| 409 | `{"error": ...}` | Same respondent, survey and intent within 24 h. The widget treats this as success. |
+| 422 | `{"error": ...}` | Validation failed. |
+| 429 | `{"error": ...}` | Rate limit: `RATE_LIMIT_PER_HOUR` per client IP, using the last `X-Forwarded-For` hop. |
+
+## NPS math
+
+- Scores 0–6 are detractors, 7–8 are passives, and 9–10 are promoters.
+- NPS = %promoters − %detractors, rounded half away from zero, so it ranges from −100 to +100.
+- Percentages and the average are rounded to one decimal.
+- With no responses, every metric is empty (shown as "–").

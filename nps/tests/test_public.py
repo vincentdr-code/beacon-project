@@ -47,6 +47,14 @@ def test_embed_escapes_intent_in_config(client, survey):
     assert "</script><script>x()" not in r.text
 
 
+def test_demo_page_only_outside_production(client, app, survey):
+    r = client.get("/demo")
+    assert r.status_code == 200
+    assert 'data-survey="acme-main"' in r.text
+    app.state.settings.app_env = "production"
+    assert client.get("/demo").status_code == 404
+
+
 def test_post_stores_response_with_derived_customer(client, db, survey):
     r = client.post("/api/responses", json=payload(customerId="evil"))
     assert r.status_code == 201, r.text
