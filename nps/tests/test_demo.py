@@ -149,3 +149,58 @@ def test_demo_posts_require_csrf(admin, survey, path):
 def test_unknown_survey_is_404(admin):
     r = admin.post("/admin/demo/sample", data={"csrf": csrf(admin), "survey": "nope"})
     assert r.status_code == 404
+
+
+def test_sample_data_tells_the_contact_story(survey):
+    from app.demo_data import build_sample
+    from app.nps import summarize
+
+    rows = build_sample(survey, now=datetime.now(UTC))  # the seed the demo ships with
+    by_intent: dict[str, list[int]] = {}
+    for r in rows:
+        by_intent.setdefault(r.intent, []).append(r.score)
+        assert r.is_demo and r.meta and "query" in r.meta
+        if r.intent == "search_no_results":
+            assert r.meta["results"] == 0
+        if r.intent == "search_with_contacts":
+            assert r.meta["with_contacts"] >= 1
+    assert set(by_intent) == {"search_with_contacts", "search_no_contacts", "search_no_results"}
+    got = summarize(by_intent["search_with_contacts"]).nps
+    missed = summarize(by_intent["search_no_contacts"]).nps
+    empty = summarize(by_intent["search_no_results"]).nps
+    assert got > 30 and missed < 0 and empty < missed
+
+    # NPS improves over the eight weeks as coverage improves.
+    now = datetime.now(UTC)
+    early = [r.score for r in rows if now - r.created_at > timedelta(weeks=4)]
+    late = [r.score for r in rows if now - r.created_at <= timedelta(weeks=4)]
+    assert summarize(late).nps > summarize(early).nps
+
+
+def test_data_endpoint_includes_outcomes_headline_and_trend(admin, db, survey):
+    token = csrf(admin)
+    admin.post("/admin/demo/sample", data={"csrf": token, "survey": survey.id})
+    body = admin.get(f"/admin/demo/data?survey={survey.id}").json()
+    labels = {b["intent"]: b["label"] for b in body["breakdown"]}
+    assert labels["search_with_contacts"] == "Got contacts"
+    assert body["headline"]["delta"] > 0
+    assert len(body["trend"]) == 8
+    assert sum(w["count"] for w in body["trend"]) == body["summary"]["count"]
+    assert body["responses"][0]["outcome"]  # e.g. "8 results · 2 with contacts · …"
+
+
+def test_analytics_table_shows_escaped_outcome_line(admin, db, survey):
+    add = models.Response(
+        customer_id=survey.customer_id,
+        survey_id=survey.id,
+        intent="search_no_contacts",
+        score=5,
+        respondent_id="resp_meta0001",
+        meta={"results": 4, "with_contacts": 0, "query": "<img src=x onerror=alert(1)> firms"},
+        created_at=datetime.now(UTC),
+    )
+    db.add(add)
+    db.commit()
+    r = admin.get("/analytics")
+    assert "4 results · 0 with contacts" in r.text
+    assert "<img src=x" not in r.text

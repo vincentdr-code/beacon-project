@@ -69,7 +69,94 @@
   }
 
   // ---- rendering -------------------------------------------------------------
+  function npsColor(nps) {
+    if (nps === null || nps === undefined) return "var(--line)";
+    return nps >= 30 ? "var(--promoter)" : nps >= 0 ? "var(--passive)" : "var(--detractor)";
+  }
+
+  function signed(n) {
+    return n === null || n === undefined ? "–" : (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n);
+  }
+
+  function renderInsight(data) {
+    var headline = $("headline");
+    var basis = $("headline-basis");
+    headline.textContent = "";
+    if (data.headline) {
+      var h = data.headline;
+      var words = h.text.split(String(Math.abs(h.delta)));
+      headline.append(words[0]);
+      var strong = document.createElement("strong");
+      strong.textContent = Math.abs(h.delta);
+      headline.append(strong, words.slice(1).join(String(Math.abs(h.delta))));
+      basis.textContent =
+        "NPS " + signed(h.with_contacts) + " with contacts vs " + signed(h.without_contacts) +
+        " without · " + h.basis;
+    } else {
+      headline.textContent = "Collecting responses…";
+      basis.textContent = "Needs at least 3 responses with contacts and 3 without.";
+    }
+
+    var outcomes = $("outcomes");
+    outcomes.textContent = "";
+    var ORDER = ["search_with_contacts", "search_no_contacts", "search_no_results"];
+    var rank = function (b) { var i = ORDER.indexOf(b.intent); return i === -1 ? ORDER.length : i; };
+    data.breakdown.slice().sort(function (a, b) { return rank(a) - rank(b); }).forEach(function (b) {
+      var row = document.createElement("div");
+      row.className = "div-row";
+      row.setAttribute("role", "listitem");
+      var name = document.createElement("div");
+      name.className = "name";
+      name.textContent = b.label;
+      var small = document.createElement("small");
+      small.textContent = b.count + " response" + (b.count === 1 ? "" : "s");
+      name.appendChild(small);
+      var track = document.createElement("div");
+      track.className = "div-track";
+      var bar = document.createElement("span");
+      bar.className = "div-bar";
+      var nps = b.nps || 0;
+      var width = Math.abs(nps) / 2;
+      bar.style.left = (nps >= 0 ? 50 : 50 - width) + "%";
+      bar.style.width = width + "%";
+      bar.style.background = npsColor(b.nps);
+      track.appendChild(bar);
+      var val = document.createElement("div");
+      val.className = "val";
+      val.textContent = signed(b.nps);
+      row.append(name, track, val);
+      outcomes.appendChild(row);
+    });
+
+    var trend = $("trend");
+    trend.textContent = "";
+    (data.trend || []).forEach(function (w) {
+      var col = document.createElement("div");
+      col.className = "wk";
+      col.setAttribute("role", "listitem");
+      col.title = w.week_start + " to " + w.week_end + ": " + w.count + " responses";
+      var v = document.createElement("span");
+      v.className = "v";
+      v.textContent = signed(w.nps);
+      var up = document.createElement("div");
+      up.className = "up";
+      var down = document.createElement("div");
+      down.className = "down";
+      var bar = document.createElement("span");
+      bar.className = "bar";
+      bar.style.background = npsColor(w.nps);
+      bar.style.height = Math.abs(w.nps || 0) + "%";
+      (w.nps !== null && w.nps < 0 ? down : up).appendChild(bar);
+      var d = document.createElement("span");
+      d.className = "d";
+      d.textContent = new Date(w.week_start + "T00:00:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      col.append(v, up, down, d);
+      trend.appendChild(col);
+    });
+  }
+
   function render(data) {
+    renderInsight(data);
     var s = data.summary;
     document.querySelectorAll('[data-live="nps"], [data-stat="nps"]').forEach(function (el) {
       el.textContent = fmt(s.nps);
@@ -107,7 +194,7 @@
     breakdown.textContent = "";
     data.breakdown.forEach(function (b) {
       var tr = document.createElement("tr");
-      cell(tr, b.intent);
+      cell(tr, b.label);
       cell(tr, b.count);
       cell(tr, fmt(b.nps));
       cell(tr, fmt(b.average));
@@ -130,7 +217,13 @@
       text.textContent = r.comment || "No comment";
       if (!r.comment) text.classList.add("muted");
       comment.appendChild(text);
-      var intent = cell(tr, r.intent);
+      if (r.outcome) {
+        var outcome = document.createElement("div");
+        outcome.className = "outcome small muted";
+        outcome.textContent = r.outcome;
+        comment.appendChild(outcome);
+      }
+      var intent = cell(tr, r.label || r.intent);
       if (r.is_demo) {
         var tag = document.createElement("span");
         tag.className = "tag";
@@ -204,16 +297,18 @@
 
   $("btn-show").addEventListener("click", function () {
     if (!frame || !config.beaconOrigin) return;
-    var intent = $("demo-intent").value.trim() || "general";
+    // Blank intent = let Beacon use what its last search returned.
+    var intent = $("demo-intent").value.trim();
     // The loader inside Beacon accepts this only from the NPS origin (this page).
     frame.contentWindow.postMessage({ type: "nps:show", intent: intent }, config.beaconOrigin);
-    say("Asked Beacon to show the survey (intent: " + intent + ").");
+    say(intent ? "Asked Beacon to show the survey (intent: " + intent + ")." : "Asked Beacon to show the survey for its last search.");
   });
 
   $("btn-sample").addEventListener("click", function () {
     if (!confirm("Load fictional sample responses into this survey? They are tagged “sample” and can be removed.")) return;
     post("/admin/demo/sample").then(function (data) {
       say("Loaded " + data.added + " sample responses.");
+      seen = null;
       refresh();
     }).catch(function (e) { say(e.message); });
   });
@@ -222,6 +317,7 @@
     if (!confirm("Remove all sample responses from this survey? Real responses are kept.")) return;
     post("/admin/demo/sample/delete").then(function (data) {
       say("Removed " + data.deleted + " sample responses.");
+      seen = null;
       refresh();
     }).catch(function (e) { say(e.message); });
   });

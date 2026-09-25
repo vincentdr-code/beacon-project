@@ -15,8 +15,8 @@
     {% set cat = classify(r.score) %}
     <tr>
       <td><span class="badge bg-{{ cat }}" title="{{ cat }}">{{ r.score }}</span></td>
-      <td class="comment-cell"><div class="comment">{% if r.comment %}{{ r.comment }}{% else %}<span class="muted">No comment</span>{% endif %}</div></td>
-      <td><a class="pill" href="?{{ rf.to_query(intent=r.intent) }}">{{ r.intent }}</a>{% if r.is_demo %} <span class="tag">sample</span>{% endif %}</td>
+      <td class="comment-cell"><div class="comment">{% if r.comment %}{{ r.comment }}{% else %}<span class="muted">No comment</span>{% endif %}</div>{% set line = r.meta | outcome %}{% if line %}<div class="outcome small muted">{{ line }}</div>{% endif %}</td>
+      <td><a class="pill" href="?{{ rf.to_query(intent=r.intent) }}">{{ r.intent | intent_label }}</a>{% if r.is_demo %} <span class="tag">sample</span>{% endif %}</td>
       <td class="small">{{ r.customer.name }} · {{ r.survey.name }}</td>
       <td class="small nowrap muted">{{ r.created_at | dt }}</td>
     </tr>

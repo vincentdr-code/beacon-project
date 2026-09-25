@@ -16,7 +16,8 @@ from app.demo_data import build_sample
 from app.deps import get_app_settings, get_db
 from app.filters import ResponseFilter
 from app.nps import classify, distribution, summarize
-from app.queries import filtered_responses, filtered_scores, intent_breakdown
+from app.outcomes import contact_headline, label_for, outcome_line
+from app.queries import filtered_responses, filtered_scores, intent_breakdown, weekly_trend
 from app.security import is_valid_origin
 from app.templating import fmt_iso, templates
 
@@ -85,20 +86,26 @@ def demo_data(
     rf = ResponseFilter.from_params(request.query_params)
     scores = filtered_scores(db, rf)
     rows = filtered_responses(db, rf, limit=LATEST_LIMIT)
+    breakdown = intent_breakdown(db, rf)
     return JSONResponse(
         {
             "summary": asdict(summarize(scores)),
             "distribution": distribution(scores),
             "breakdown": [
-                {"intent": b.intent, **asdict(b.summary)} for b in intent_breakdown(db, rf)
+                {"intent": b.intent, "label": label_for(b.intent), **asdict(b.summary)}
+                for b in breakdown
             ],
+            "headline": contact_headline({b.intent: b.summary for b in breakdown}),
+            "trend": weekly_trend(db, rf),
             "responses": [
                 {
                     "id": r.id,
                     "score": r.score,
                     "category": classify(r.score),
                     "intent": r.intent,
+                    "label": label_for(r.intent),
                     "comment": r.comment,
+                    "outcome": outcome_line(r.meta),
                     "created_at": fmt_iso(r.created_at),
                     "is_demo": r.is_demo,
                 }

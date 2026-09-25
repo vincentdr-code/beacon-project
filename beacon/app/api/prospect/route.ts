@@ -40,8 +40,10 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const parsed = { industry: filters.industry, location: filters.location };
+
     if (jobPostings.length === 0) {
-      return NextResponse.json({ results: [], error: null });
+      return NextResponse.json({ results: [], error: null, filters: parsed });
     }
 
     // Step 3: Look up leadership contacts for each company in parallel
@@ -57,7 +59,7 @@ export async function POST(req: NextRequest) {
       })
     );
 
-    const response: ProspectResponse = { results, error: null };
+    const response: ProspectResponse = { results, error: null, filters: parsed };
     return NextResponse.json(response);
   } catch (err) {
     console.error("Prospect orchestrator error:", err);

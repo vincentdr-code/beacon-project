@@ -30,6 +30,8 @@
 
     var container = null;
     var frame = null;
+    // Latest context reported by the host (e.g. what the user's last search returned).
+    var context = {};
 
     var store = {
       get: function (key) {
@@ -84,8 +86,19 @@
       frame = null;
     }
 
+    function setContext(next) {
+      next = next || {};
+      context = {
+        intent: typeof next.intent === "string" ? next.intent : undefined,
+        meta: next.meta && typeof next.meta === "object" ? next.meta : undefined,
+      };
+    }
+
     function show(options) {
-      options = options || {};
+      // Explicit options win, then the host's latest context, then data-intent.
+      options = Object.assign({}, options || {});
+      if (!options.intent) options.intent = context.intent;
+      if (!options.meta) options.meta = context.meta;
       if (container) return;
       if (!options.force && (recentlyMarked("done", DONE_DAYS) || recentlyMarked("dismiss", DISMISS_DAYS))) {
         return;
@@ -159,7 +172,9 @@
           return;
         }
         hide();
-        show({ intent: typeof data.intent === "string" ? data.intent : undefined, force: true });
+        // A blank intent means "use the host's latest context".
+        var intent = typeof data.intent === "string" && data.intent.trim() ? data.intent.trim() : undefined;
+        show({ intent: intent, force: true });
       } catch (e) { /* ignore */ }
     });
 
@@ -167,7 +182,7 @@
       try { place(); } catch (e) { /* ignore */ }
     });
 
-    var api = { __loaded: true, show: show, hide: hide };
+    var api = { __loaded: true, show: show, hide: hide, setContext: setContext };
     var queued = existing && Array.isArray(existing.q) ? existing.q : [];
     window.BeaconNPS = api;
 
