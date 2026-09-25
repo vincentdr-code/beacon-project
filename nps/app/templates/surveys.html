@@ -11,7 +11,7 @@
   <div class="heading-row">
     <div>
       <h2>{{ s.name }} {% if not s.active %}<span class="tag">inactive</span>{% endif %}</h2>
-      <p class="muted">{{ s.customer.name }} · <code>{{ s.slug }}</code></p>
+      <p class="muted">{{ s.customer.name }}</p>
     </div>
     <a class="button" href="/admin/surveys/{{ s.id }}/edit">Edit</a>
   </div>
@@ -19,13 +19,15 @@
   <p class="muted small">Allowed sites:
     {% if s.allowed_origins %}{{ s.allowed_origins | join(", ") }}{% else %}<strong>none yet — the widget will not load anywhere</strong>{% endif %}
   </p>
-  <label class="small">Embed snippet
-    <textarea readonly rows="2" class="code" onclick="this.select()">&lt;script src="{{ base_url }}/widget.js" data-survey="{{ s.slug }}" data-intent="general" async&gt;&lt;/script&gt;</textarea>
-  </label>
+  <div class="row install">
+    <button type="button" class="primary" data-copy="{{ install[s.id] }}">Copy install code</button>
+    <span class="muted small" role="status">Paste it into any allowed site to show this survey there.</span>
+  </div>
 </section>
 {% else %}
 <section class="panel">
   <p class="muted">No surveys yet. <a href="/admin/surveys/new">Create one</a> (you need a customer first).</p>
 </section>
 {% endfor %}
+<script src="{{ url_for('static', path='admin.js') }}"></script>
 {% endblock %}

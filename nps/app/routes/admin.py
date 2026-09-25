@@ -26,11 +26,18 @@ from app.templating import templates
 
 router = APIRouter(prefix="/admin")
 
-SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-
 
 def slugify(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:100]
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:90]
+
+
+def unique_slug(db: Session, model: type[models.Customer] | type[models.Survey], name: str) -> str:
+    """Internal id derived from the name (never shown to admins); made unique with -2, -3..."""
+    base = slugify(name) or model.__tablename__.rstrip("s")
+    candidate, n = base, 2
+    while db.scalar(select(model.id).where(model.slug == candidate)):
+        candidate, n = f"{base}-{n}", n + 1
+    return candidate
 
 
 def base_url(request: Request) -> str:
@@ -138,7 +145,6 @@ def create_customer(
     request: Request,
     csrf: str = Form(""),
     name: str = Form(""),
-    slug: str = Form(""),
     contact_name: str = Form(""),
     contact_email: str = Form(""),
     db: Session = Depends(get_db),
@@ -147,30 +153,25 @@ def create_customer(
     check_csrf(request, session, csrf)
     form = {
         "name": name,
-        "slug": slug,
         "contact_name": contact_name,
         "contact_email": contact_email,
     }
     name = name.strip()
-    slug = slug.strip() or slugify(name)
     if not name:
         return _customers_page(request, db, session, "Name is required.", form, 400)
-    if not SLUG_RE.match(slug):
-        error = "Slug may only use lowercase letters, numbers and dashes."
-        return _customers_page(request, db, session, error, form, 400)
     db.add(
         models.Customer(
             name=name,
-            slug=slug,
+            slug=unique_slug(db, models.Customer, name),
             primary_contact_name=contact_name.strip() or None,
             primary_contact_email=contact_email.strip() or None,
         )
     )
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError:  # two admins saving the same name at the same instant
         db.rollback()
-        error = f"The slug “{slug}” is already in use."
+        error = "That customer was just added. Reload the page and try again."
         return _customers_page(request, db, session, error, form, 400)
     return RedirectResponse("/admin/customers", status_code=303)
 
@@ -219,7 +220,6 @@ def _form_from_survey(survey: models.Survey | None) -> dict[str, str]:
         return {
             "customer_id": "",
             "name": "",
-            "slug": "",
             "question": models.DEFAULT_QUESTION,
             "allowed_origins": "",
             "active": "on",
@@ -227,7 +227,6 @@ def _form_from_survey(survey: models.Survey | None) -> dict[str, str]:
     return {
         "customer_id": survey.customer_id,
         "name": survey.name,
-        "slug": survey.slug,
         "question": survey.question,
         "allowed_origins": "\n".join(survey.allowed_origins),
         "active": "on" if survey.active else "",
@@ -245,10 +244,15 @@ def surveys(
         .join(models.Customer)
         .order_by(models.Customer.name, models.Survey.name)
     ).all()
+    install = {
+        s.id: f'<script src="{base_url(request)}/widget.js" data-survey="{s.slug}" '
+        'data-intent="general" async></script>'
+        for s in rows
+    }
     return templates.TemplateResponse(
         request,
         "surveys.html",
-        {"surveys": rows, "base_url": base_url(request), "csrf": session.csrf, "nav": "surveys"},
+        {"surveys": rows, "install": install, "csrf": session.csrf, "nav": "surveys"},
     )
 
 
@@ -282,7 +286,6 @@ def save_survey(
     csrf: str = Form(""),
     customer_id: str = Form(""),
     name: str = Form(""),
-    slug: str = Form(""),
     question: str = Form(""),
     allowed_origins: str = Form(""),
     active: str = Form(""),
@@ -297,7 +300,6 @@ def save_survey(
     form = {
         "customer_id": customer_id,
         "name": name,
-        "slug": slug,
         "question": question,
         "allowed_origins": allowed_origins,
         "active": active,
@@ -307,14 +309,11 @@ def save_survey(
         return _survey_form(request, db, session, survey, form, message, 400)
 
     name, question = name.strip(), question.strip()
-    slug = slug.strip() or slugify(name)
     origins, invalid = _parse_origins(allowed_origins)
     if db.get(models.Customer, customer_id) is None:
         return fail("Choose a customer.")
     if not name:
         return fail("Name is required.")
-    if not SLUG_RE.match(slug):
-        return fail("Slug may only use lowercase letters, numbers and dashes.")
     if not question or len(question) > 300:
         return fail("Question is required (max 300 characters).")
     if invalid:
@@ -324,9 +323,11 @@ def save_survey(
         )
 
     target = survey or models.Survey()
+    if survey is None:
+        # Set once and never changed: installed widgets and QR codes point at it.
+        target.slug = unique_slug(db, models.Survey, name)
     target.customer_id = customer_id
     target.name = name
-    target.slug = slug
     target.question = question
     target.allowed_origins = origins
     target.active = active == "on"
@@ -334,7 +335,7 @@ def save_survey(
         db.add(target)
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError:  # two admins saving the same name at the same instant
         db.rollback()
-        return fail(f"The slug “{slug}” is already in use.")
+        return fail("That survey was just added. Reload the page and try again.")
     return RedirectResponse("/admin/surveys", status_code=303)
