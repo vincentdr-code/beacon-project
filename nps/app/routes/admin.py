@@ -207,6 +207,7 @@ def _survey_form(
             "survey": survey,
             "customers": customers,
             "form": form,
+            "looks": models.SURVEY_LOOKS,
             "csrf": session.csrf,
             "error": error,
             "nav": "surveys",
@@ -223,6 +224,7 @@ def _form_from_survey(survey: models.Survey | None) -> dict[str, str]:
             "question": models.DEFAULT_QUESTION,
             "allowed_origins": "",
             "active": "on",
+            "look": "default",
         }
     return {
         "customer_id": survey.customer_id,
@@ -230,6 +232,7 @@ def _form_from_survey(survey: models.Survey | None) -> dict[str, str]:
         "question": survey.question,
         "allowed_origins": "\n".join(survey.allowed_origins),
         "active": "on" if survey.active else "",
+        "look": survey.look,
     }
 
 
@@ -289,6 +292,7 @@ def save_survey(
     question: str = Form(""),
     allowed_origins: str = Form(""),
     active: str = Form(""),
+    look: str = Form("default"),
     db: Session = Depends(get_db),
     session: AdminSession = Depends(require_admin),
 ) -> Response:
@@ -303,6 +307,7 @@ def save_survey(
         "question": question,
         "allowed_origins": allowed_origins,
         "active": active,
+        "look": look,
     }
 
     def fail(message: str) -> Response:
@@ -316,6 +321,8 @@ def save_survey(
         return fail("Name is required.")
     if not question or len(question) > 300:
         return fail("Question is required (max 300 characters).")
+    if look not in models.SURVEY_LOOKS:
+        return fail("Choose a survey look.")
     if invalid:
         return fail(
             f"“{invalid[0]}” is not a valid origin. Use scheme and host only, "
@@ -331,6 +338,7 @@ def save_survey(
     target.question = question
     target.allowed_origins = origins
     target.active = active == "on"
+    target.look = look
     if survey is None:
         db.add(target)
     try:

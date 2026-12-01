@@ -103,7 +103,9 @@ def embed(
         "referrer": ref or None,
     }
     response = templates.TemplateResponse(
-        request, "embed.html", {"question": found.question, "config": config}
+        request,
+        "embed.html",
+        {"question": found.question, "config": config, "look": models.survey_look(found.look)},
     )
     response.headers["Content-Security-Policy"] = (
         f"frame-ancestors {frame_ancestors(found.allowed_origins)}"
@@ -132,7 +134,12 @@ def standalone_survey(
     return templates.TemplateResponse(
         request,
         "embed.html",
-        {"question": found.question, "config": config, "standalone": True},
+        {
+            "question": found.question,
+            "config": config,
+            "standalone": True,
+            "look": models.survey_look(found.look),
+        },
     )
 
 

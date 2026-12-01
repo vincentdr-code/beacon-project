@@ -111,3 +111,34 @@ def test_rate_limit_uses_last_forwarded_hop(client, survey):
     headers = {"X-Forwarded-For": "10.9.9.9, 203.0.113.7"}
     body = payload(respondentId="resp_77777777")
     assert client.post("/api/responses", json=body, headers=headers).status_code == 429
+
+
+PIXEL_FONT = "Press+Start+2P"
+
+
+def test_embed_default_look_has_no_pixel_font(client, survey):
+    r = client.get("/embed", params={"survey": "acme-main"})
+    assert 'class="look-default"' in r.text
+    assert PIXEL_FONT not in r.text
+
+
+def test_embed_arcade_look(client, db, survey):
+    survey.look = "arcade"
+    db.commit()
+    r = client.get("/embed", params={"survey": "acme-main"})
+    assert 'class="look-arcade"' in r.text
+    assert PIXEL_FONT in r.text
+
+
+def test_standalone_page_uses_the_survey_look(client, db, survey):
+    survey.look = "arcade"
+    db.commit()
+    r = client.get("/s/acme-main")
+    assert 'class="standalone look-arcade"' in r.text
+
+
+def test_unknown_stored_look_renders_default(client, db, survey):
+    survey.look = "neon-goth"
+    db.commit()
+    r = client.get("/embed", params={"survey": "acme-main"})
+    assert 'class="look-default"' in r.text

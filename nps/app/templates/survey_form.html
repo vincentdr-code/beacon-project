@@ -18,6 +18,13 @@
   <label>Allowed sites <span class="muted small">websites that may show this survey, one per line, e.g. https://beacon-production-b85e.up.railway.app</span>
     <textarea name="allowed_origins" rows="3" class="code">{{ form.allowed_origins }}</textarea>
   </label>
+  <label>Survey look <span class="muted small">match the site that shows the survey</span>
+    <select name="look">
+      {% for value, label in looks.items() %}
+      <option value="{{ value }}"{% if value == form.look %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
   <label class="check"><input type="checkbox" name="active" {% if form.active == 'on' %}checked{% endif %}> Active</label>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <div class="row">
