@@ -19,6 +19,14 @@ from app.db import Base
 
 DEFAULT_QUESTION = "How likely are you to recommend us?"
 
+# Survey looks are CSS presets in static/embed.css; admins pick a name, never write CSS.
+SURVEY_LOOKS = {"default": "Default", "arcade": "Arcade"}
+
+
+def survey_look(value: str | None) -> str:
+    """The look to render; anything unknown falls back to the default."""
+    return value if value in SURVEY_LOOKS else "default"
+
 
 def now_utc() -> datetime:
     return datetime.now(UTC)
@@ -57,6 +65,7 @@ class Survey(Base):
     allowed_origins: Mapped[list[str]] = mapped_column(JSON, default=list)
     question: Mapped[str] = mapped_column(String(300), default=DEFAULT_QUESTION)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
+    look: Mapped[str] = mapped_column(String(20), default="default", server_default="default")
     # While in the future, a live audience can vote from one shared IP (see config).
     audience_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now_utc)

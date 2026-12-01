@@ -7,9 +7,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif&display=swap">
+  {% if look == "arcade" %}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap">{% endif %}
   <link rel="stylesheet" href="{{ url_for('static', path='embed.css') }}">
 </head>
-<body{% if standalone %} class="standalone"{% endif %}>
+<body class="{% if standalone %}standalone {% endif %}look-{{ look }}">
   {% if standalone %}<p class="wordmark">Beacon <em>NPS</em></p>{% endif %}
   <div class="card" role="dialog" aria-labelledby="nps-question" aria-modal="false">
     {% if not standalone %}<button type="button" class="close" data-action="dismiss" aria-label="Close survey">&times;</button>{% endif %}

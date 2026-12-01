@@ -122,3 +122,45 @@ def test_admin_pages_never_say_slug(admin, survey):
         text = visible_text(admin.get(path).text).lower()
         assert "slug" not in text, path
         assert "acme-main" not in text, path
+
+
+def _survey_form(survey, **overrides):
+    data = {
+        "customer_id": survey.customer_id,
+        "name": "Game",
+        "question": "How likely are you to recommend the game?",
+        "allowed_origins": "https://game.example",
+        "active": "on",
+        "look": "arcade",
+    }
+    data.update(overrides)
+    return data
+
+
+def test_create_survey_with_arcade_look(admin, db, survey):
+    token = csrf(admin, "/admin/surveys/new")
+    r = admin.post(
+        "/admin/surveys/new",
+        data={"csrf": token, **_survey_form(survey)},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303, r.text
+    s = db.scalar(select(models.Survey).where(models.Survey.name == "Game"))
+    assert s is not None and s.look == "arcade"
+
+
+def test_unknown_survey_look_is_rejected(admin, survey):
+    token = csrf(admin, "/admin/surveys/new")
+    r = admin.post(
+        "/admin/surveys/new", data={"csrf": token, **_survey_form(survey, look="red; } *")}
+    )
+    assert r.status_code == 400
+    assert "Choose a survey look." in r.text
+
+
+def test_survey_form_shows_current_look(admin, db, survey):
+    survey.look = "arcade"
+    db.commit()
+    r = admin.get(f"/admin/surveys/{survey.id}/edit")
+    assert "Survey look" in r.text
+    assert '<option value="arcade" selected>' in r.text
